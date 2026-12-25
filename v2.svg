@@ -3,9 +3,9 @@
   <circle r="2048" fill="#fff"/>
   <!-- one arm: bell, inner edge, outer edge -->
   <path id="a" d="
-    M2-597a90 90 0 1 1-6-2z
-    c105-234-307-374-424-20S-95 92 73 95
-    M18 340C-651 97-772-584-447-860S267-791 59-528"/>
+    M36-589a85 85 0 1 0 4 2z
+    c103-238-316-384-445-31S-101 88 71 95
+    M15 339C-647 97-763-579-433-858S296-794 84-523"/>
   <!-- the same arm two more times -->
   <use href="#a" transform="rotate(120)"/>
   <use href="#a" transform="rotate(240)"/>
