@@ -1,0 +1,70 @@
+# Change a number, save, and the icons update (while "python3 jester.py watch" runs).
+# [shared] applies to every icon. A section below it only lists what differs.
+# Add a section with a new name to get a new SVG file.
+
+[shared]
+# Whole icon
+arms = 3             # how many arms the hat has
+turn = 22            # spins the icon clockwise, in degrees (0 = first bell straight up)
+zoom = 100           # bigger or smaller icon, in percent
+flip = false         # true = mirrored, arms curl the other way
+
+# Arm curve
+length = 1700        # longer = the arm reaches further around its curl
+root = 420           # longer = the arm bends more before it leaves the centre
+center_gap = 215     # bigger = arms sit further apart, larger triangle in the middle
+curve_start = 980    # bigger = straighter arm near the centre
+curve_tip = 167      # smaller = tighter hook at the bell
+curl_late = 2.8      # bigger = stays straight for longer, then curls suddenly
+
+# Arm thickness
+width_start = 330    # thickness near the centre
+width_tip = 84       # thickness at the bell
+taper = 1.0          # bigger = stays thick for longer, then thins out quickly
+black = 53           # how much of the arm is black, in percent
+
+# Bells
+bell_size = 88       # bigger = larger bells
+bell_out = 0         # bigger = bell sits further past the tip of the arm
+bell_side = 0        # bigger = bell moves to the black side, negative = to the white side
+
+# Lines and colours
+line = 16            # thickness of the arm outlines
+bell_line = 16       # thickness of the bell outlines
+ink = "#000"         # colour of the black parts and the lines
+paper = "#fff"       # colour of the background
+bell_fill = "#fff"   # colour inside the bells
+
+# v2-2 as it was, redrawn with whole numbers
+["v2-2a"]
+
+# Deeper spiral
+["v2-2b"]
+length = 1740
+curve_tip = 135
+curl_late = 3.2
+width_tip = 70
+bell_size = 76
+
+# Softer hook
+["v2-2c"]
+length = 1660
+curve_tip = 215
+curl_late = 2.4
+bell_size = 94
+
+# Slimmer arms
+["v2-2d"]
+center_gap = 185
+width_start = 265
+width_tip = 60
+bell_size = 74
+
+# Thicker arms, bigger bells
+["v2-2e"]
+length = 1590
+curve_tip = 195
+center_gap = 235
+width_start = 375
+width_tip = 115
+bell_size = 98

@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jester icon sliders</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e4e4e4;color:#222;font:14px/1.35 system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 440px;height:100vh}
+main{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+#view{flex:1;min-height:0;display:grid;place-items:center;container-type:size;touch-action:none}
+#view svg{width:min(100cqw,100cqh);height:auto;aspect-ratio:1}
+#view .bell{cursor:grab}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;padding:6px 12px;border:1px solid #aaa;border-radius:6px;background:#fff;color:#222;cursor:pointer}
+button:hover:enabled{background:#f3f3f3}button:disabled{opacity:.45;cursor:default}
+#save{background:#222;color:#fff;border-color:#222}
+#note{color:#b00020;min-height:1.35em}
+#kept{display:flex;gap:8px;overflow-x:auto;flex:none}
+#kept div{position:relative;flex:none}
+#kept img{display:block;width:88px;height:88px;background:#fff;border-radius:6px}
+#kept .open{padding:0;border-radius:6px}
+#kept .drop{position:absolute;top:3px;right:3px;padding:0 6px;font-size:12px}
+aside{background:#f6f6f6;border-left:1px solid #ccc;overflow-y:auto;padding:8px 16px 40px}
+summary{font-weight:600;font-size:15px;padding:10px 0;cursor:pointer}
+details{border-bottom:1px solid #d5d5d5}details[open]{padding-bottom:10px}
+.row{display:grid;grid-template-columns:140px minmax(0,1fr) 78px 26px;gap:8px;align-items:center;padding:3px 0}
+.row small{display:block;color:#666;font-size:11.5px;line-height:1.2}
+.row input[type=range]{width:100%;accent-color:#222}
+.row input[type=number]{width:100%;font:inherit;padding:3px 4px;border:1px solid #bbb;border-radius:4px;background:#fff;color:#222}
+.row input[type=checkbox]{width:18px;height:18px;accent-color:#222;justify-self:start}
+.row .wide{grid-column:2/4}
+.row .undo{padding:0;width:26px;height:24px;visibility:hidden}.row.changed .undo{visibility:visible}
+@media(max-width:900px){body{grid-template-columns:1fr;grid-template-rows:55vh 45vh}aside{border:0;border-top:1px solid #ccc}}
+</style>
+<main>
+  <div id="bar">
+    <select id="start" aria-label="Start from"></select>
+    <button id="undo">Undo</button><button id="redo">Redo</button>
+    <button id="shuffle" title="Nudges a few random sliders">Shuffle</button>
+    <button id="keep" title="Remembers this version below, so you can come back to it">Keep</button>
+    <button id="save" title="Includes the slider settings, so Open SVG can continue from it">Save SVG</button>
+    <button id="clean" title="Without the slider settings">Save clean SVG</button><button id="copy" title="Copies the clean SVG">Copy SVG</button>
+    <button id="open" title="Continues from an SVG that was saved on this page">Open SVG</button>
+    <input id="file" type="file" accept=".svg" hidden>
+  </div>
+  <div id="view"></div>
+  <div id="note" role="status"></div>
+  <div id="kept"></div>
+</main>
+<aside id="panel"></aside>
+<script>
+'use strict'
+// Every setting: [key, label, hint, start value, slider min, slider max, slider step].
+// Number boxes accept anything, also outside the slider range.
+const GROUPS = [
+['Whole icon', [
+  ['arms','Arms','how many arms; 3.5 works too',3,1,16,1],
+  ['fan','Fan','360 = full circle, less = open fan',360,30,720],
+  ['turn','Turn','spins the icon',0,-180,180],
+  ['zoom','Zoom %','',100,10,250],
+  ['stretch_x','Stretch wide %','',100,20,200],
+  ['stretch_y','Stretch tall %','',100,20,200],
+  ['slant','Slant','leans the icon sideways',0,-60,60],
+  ['move_x','Move right','',0,-800,800],
+  ['move_y','Move down','',0,-800,800],
+  ['grow','Next arm size %','100 = all arms equal',100,50,150],
+  ['flip','Mirror','arms curl the other way',false]]],
+['Arm thickness', [
+  ['width_start','At centre','',300,0,900],
+  ['near_centre','Near centre','extra thickness only close to the centre',0,-250,400],
+  ['width_tip','At bell','',100,0,500],
+  ['taper','Taper','bigger = stays thick for longer',1,.1,8],
+  ['belly','Belly','extra thickness in one place',0,-300,400],
+  ['belly_spot','Belly position %','0 = centre, 100 = bell',55,0,100],
+  ['belly_spread','Belly spread %','',18,2,80]]],
+['Lines', [
+  ['stripes','Inner lines','evenly spaced between the two edges',0,0,12,1],
+  ['stripe_line','Inner line thickness','',16,0,80],
+  ['line','Line thickness','',16,0,80],
+  ['paper_on','Show background','off = transparent',true]]],
+['Centre figure', [
+  ['center_gap','Size','bigger = arms further apart',200,-200,700],
+  ['center_curve','Curviness','plus = round sides, minus = pinched',45,-200,200],
+  ['center_reach','Curve spread %','small = sharp dent, big = gentle',110,10,300],
+  ['center_spot','Curve position','slides the curve along the side',0,-400,400],
+  ['center_follow','Arm follows %','100 = whole arm bends along',0,-100,200]]],
+['Arm curve', [
+  ['length','Length','',2000,100,5000],
+  ['root','Root length','how far the arm starts behind the centre',600,0,1500],
+  ['curve_start','Bend at centre','bigger = straighter, minus = other way',1000,100,5000],
+  ['curve_tip','Bend at bell','smaller = tighter hook',160,30,2000],
+  ['curl_late','Late curl','bigger = straight first, then curls',3,.1,12],
+  ['tilt','Tilt','aims the arm inwards or outwards',0,-90,90],
+  ['slide','Slide','moves the arm along itself',0,-600,600],
+  ['hook','Extra hook','additional curl at the tip, degrees',0,-360,360],
+  ['hook_length','Hook length','how much of the tip hooks',400,20,2000],
+  ['wave','Wave','wobble along the arm, degrees',0,-90,90],
+  ['wave_count','Wave count','',2,0,12],
+  ['wave_shift','Wave shift','',0,-180,180]]],
+['Bells', [
+  ['bell_on','Show','',true],
+  ['bell_size','Size','',90,0,400],
+  ['bell_along','Move along arm','or drag a bell in the picture',0,-800,800],
+  ['bell_side','Move sideways','',0,-800,800],
+  ['bell_stick','Stick to arm tips','off = use the two sliders below',true],
+  ['bell_distance','Distance from centre','only when not sticking',550,0,1400],
+  ['bell_angle','Angle','only when not sticking',0,-180,180],
+  ['bell_oval','Oval %','100 = round',100,20,300],
+  ['bell_turn','Turn oval','',0,-180,180],
+  ['bell_line','Line thickness','',16,0,80],
+  ['dot_size','Dot size','a dot inside the bell',0,0,200],
+  ['dot_along','Dot along arm','',0,-200,200],
+  ['dot_side','Dot sideways','',0,-200,200]]],
+['Weave', [
+  ['weave','Arms go under each other','off = arms simply overlap',true],
+  ['weave_gap','Gap','empty space before the arm above',0,-150,200],
+  ['weave_step','Goes under arm no.','1 = the neighbour, 2 = the next one',1,-6,6,1],
+  ['weave_search','Cut search %','raise it if an arm is cut too early',50,5,100]]],
+['Extra centre shape', [
+  ['shape_on','Show','a separate shape on top',false],
+  ['shape_corners','Corners','',3,2,16,1],
+  ['shape_size','Size','',60,5,900],
+  ['shape_curve','Curviness %','plus = round, minus = star',20,-150,300],
+  ['shape_turn','Turn','',90,-180,180],
+  ['shape_line','Line thickness','',16,0,80]]],
+['SVG file', [
+  ['decimals','Decimals','0 = whole numbers only',0,0,4,1],
+  ['pieces','Curve pieces','fewest per edge; more are added when a curve needs them',2,2,12,1]]],
+]
+const SPEC = GROUPS.flatMap(g => g[1])
+const DEFAULTS = Object.fromEntries(SPEC.map(s => [s[0], s[3]]))
+const V2 = {center_gap:215,length:1700,root:420,curve_start:980,curve_tip:167,curl_late:2.8,width_start:330,width_tip:84}
+const PRESETS = {
+  'jester':{},
+  'v2-2':{...V2,turn:22,bell_size:88},
+  'v2-2b':{...V2,turn:31.71,length:1740,curve_tip:135,curl_late:3.2,width_tip:70,bell_size:76},
+  'v2-2c':{...V2,turn:17.06,length:1660,curve_tip:215,curl_late:2.4,bell_size:94},
+  'v2-2d':{...V2,turn:20.71,center_gap:185,width_start:265,width_tip:60,bell_size:74},
+  'v2-2e':{...V2,turn:23.73,length:1590,curve_tip:195,center_gap:235,width_start:375,width_tip:115,bell_size:98},
+}
+// The hand-tuned path of jester.svg, used as long as nothing that shapes the arms was changed.
+const EXACT = {
+  ring: 'M-16-580a90 90 0 1 1-4-1z',
+  inner: [[-16,-580],[83,-786],[-270,-941],[-414,-630],[-158,163],[105,141]],
+  outer: [[34,367],[-565,183],[-812,-460],[-499,-807],[297,-799],[51,-494]],
+}
+const FREE = new Set(['zoom','stretch_x','stretch_y','slant','move_x','move_y','flip','stripes','stripe_line','line','paper_on','bell_line','dot_size','dot_along','dot_side','shape_on','shape_corners','shape_size','shape_curve','shape_turn','shape_line'])
+// Helper settings that do nothing while the setting they belong to is off.
+const HELPS = {
+  belly_spot: p => !p.belly, belly_spread: p => !p.belly, hook_length: p => !p.hook, wave_count: p => !p.wave, wave_shift: p => !p.wave,
+  bell_distance: p => p.bell_stick, bell_angle: p => p.bell_stick, bell_turn: p => p.bell_oval === 100,
+}
+const STEPS = 600, RAD = Math.PI / 180, BASE = -154.24169250336934  // BASE: direction of the first arm at turn 0
+const $ = id => document.getElementById(id)
+
+// ---------- geometry ----------
+// An arm is an invisible spine with edges offset from it. u runs from 0 (root) to 1 (tip);
+// side is 1 on the outer edge, -1 on the inner edge.
+function spine(p) {
+  const total = p.length + p.root, h = total / STEPS
+  const bend = r => r ? 1 / r : 0
+  const b0 = bend(p.curve_start), b1 = bend(p.curve_tip)
+  const wave = u => p.wave * RAD * Math.sin((p.wave_count * 360 * u + p.wave_shift) * RAD)
+  let x = 0, y = 0, a = 0, pts = [[0, 0, wave(0)]]
+  for (let i = 0; i < STEPS; i++) {
+    const u = (i + .5) / STEPS
+    let b = b0 + (b1 - b0) * u ** p.curl_late
+    const t = p.hook_length ? (u * total - total + p.hook_length) / p.hook_length : 0
+    if (t > 0) b += p.hook * RAD / p.hook_length * 2 * t
+    const m = a + b * h / 2 + wave(u)
+    x += h * Math.cos(m); y += h * Math.sin(m); a += b * h
+    pts.push([x, y, a + wave((i + 1) / STEPS)])
+  }
+  // Put the end of the root at the wanted distance from the centre, then tilt and turn.
+  const o = at(pts, p.root / total), r1 = p.tilt * RAD - o[2], r2 = (p.turn + BASE) * RAD
+  const c = Math.cos(r1), s = Math.sin(r1), C = Math.cos(r2), S = Math.sin(r2)
+  return pts.map(q => {
+    const dx = q[0] - o[0], dy = q[1] - o[1]
+    const X = dx * c - dy * s + p.slide, Y = dx * s + dy * c - p.center_gap
+    return [X * C - Y * S, X * S + Y * C, q[2] + r1 + r2]
+  })
+}
+function at(pts, u) {
+  const k = Math.min(Math.max(u, 0), 1) * STEPS, i = Math.min(Math.floor(k), STEPS - 1), t = k - i
+  return [0, 1, 2].map(j => pts[i][j] + (pts[i + 1][j] - pts[i][j]) * t)
+}
+function makeArm(p) {
+  const pts = spine(p), total = p.length + p.root
+  const arm = {dent: null}
+  arm.point = (u, side, extra = 0) => {
+    const [x, y, a] = at(pts, u)
+    const w = p.width_start + (p.width_tip - p.width_start) * u ** p.taper
+      + p.belly * Math.exp(-(((u * 100 - p.belly_spot) / p.belly_spread) ** 2))
+      + p.near_centre * Math.exp(-((Math.max(0, u * total - p.root) / 500) ** 2))
+    let out = side * w / 2 + extra
+    if (arm.dent) {
+      const t = (side + 1) / 2, k = 1 - t + t * p.center_follow / 100
+      out += p.center_curve * k * Math.exp(-(((u * total - arm.dent.s) / arm.dent.reach) ** 2))
+    }
+    return [x + out * Math.sin(a), y - out * Math.cos(a)]
+  }
+  arm.tip = pts[STEPS]
+  return arm
+}
+// Where an edge comes out from under the covering edge: [u on edge, u on cover], or null.
+function meet(edge, cover, limit) {
+  const n = 240, m = Math.max(2, Math.round(n * limit))
+  const a = [], b = []
+  for (let i = 0; i <= m; i++) a.push(edge(i / n))
+  for (let i = 0; i <= n; i++) b.push(cover(i / n))
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) {
+    const [x1, y1] = a[i], [x2, y2] = a[i + 1], [x3, y3] = b[j], [x4, y4] = b[j + 1]
+    const d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
+    if (!d) continue
+    const t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d
+    const w = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / d
+    if (t >= 0 && t < 1 && w >= 0 && w < 1) return [(i + t) / n, (j + w) / n]
+  }
+  return null
+}
+const spot = p => p.bell_stick
+  ? null : [p.bell_distance * Math.cos((p.bell_angle + p.turn - 90) * RAD), p.bell_distance * Math.sin((p.bell_angle + p.turn - 90) * RAD)]
+function bellPlace(p, tip) {
+  const [x, y] = spot(p) || tip, c = Math.cos(tip[2]), s = Math.sin(tip[2])
+  return [x + p.bell_along * c + p.bell_side * s, y + p.bell_along * s - p.bell_side * c]
+}
+
+// ---------- short curves ----------
+// Redraws an edge with n smooth pieces, stored as [start, handle, handle, end, handle, end, ...].
+// The ends stay put; the other points move until the curve lies on the edge (least squares).
+const pieces = c => {
+  const out = [[c[0], c[1], c[2], c[3]]]
+  for (let i = 4; i < c.length; i += 2) {
+    const [, , h, e] = out.at(-1)
+    out.push([e, [2 * e[0] - h[0], 2 * e[1] - h[1]], c[i], c[i + 1]])
+  }
+  return out
+}
+const onCurve = (q, t) => {
+  const s = 1 - t, a = s * s * s, b = 3 * t * s * s, c = 3 * t * t * s, d = t * t * t
+  return [a * q[0][0] + b * q[1][0] + c * q[2][0] + d * q[3][0], a * q[0][1] + b * q[1][1] + c * q[2][1] + d * q[3][1]]
+}
+const sampled = (c, n) => pieces(c).flatMap(q => Array.from({length: n}, (_, i) => onCurve(q, (i + .5) / n)))
+function away(line, x, y) {  // signed distance from a polyline
+  let best = Infinity, sign = 1
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1], dx = line[i][0] - ax, dy = line[i][1] - ay, l = dx * dx + dy * dy
+    if (!l) continue
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)), ex = x - ax - t * dx, ey = y - ay - t * dy, d = ex * ex + ey * ey
+    if (d < best) { best = d; sign = dx * ey - dy * ex < 0 ? -1 : 1 }
+  }
+  return sign * Math.sqrt(best)
+}
+function solve(A, b) {
+  const n = b.length
+  for (let i = 0; i < n; i++) {
+    let m = i
+    for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k
+    ;[A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]]
+    for (let k = i + 1; k < n; k++) {
+      const f = A[k][i] / A[i][i]
+      for (let j = i; j < n; j++) A[k][j] -= f * A[i][j]
+      b[k] -= f * b[i]
+    }
+  }
+  for (let i = n - 1; i >= 0; i--) { for (let j = i + 1; j < n; j++) b[i] -= A[i][j] * b[j]; b[i] /= A[i][i] }
+  return b
+}
+function fit(line, n) {
+  // Split where turning and length together are shared out evenly.
+  const N = line.length, dir = i => {
+    const a = line[Math.max(i - 1, 0)], b = line[Math.min(i + 1, N - 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+  }
+  const len = [0], bent = [0]
+  for (let i = 1; i < N; i++) {
+    const a = dir(i - 1), b = dir(i)
+    len.push(len[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
+    bent.push(bent[i - 1] + Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])))
+  }
+  const share = i => len[i] / (len[N - 1] || 1) + bent[i] / (bent[N - 1] || 1), whole = share(N - 1)
+  const cuts = Array.from({length: n + 1}, (_, k) => { let i = 0; while (i < N - 1 && share(i) < whole * k / n - 1e-9) i++; return i })
+  const c = [line[0]]
+  for (let k = 0; k < n; k++) {
+    const a = cuts[k], b = cuts[k + 1], h = (len[b] - len[a]) * .35, d = dir(a), e = dir(b)
+    if (!k) c.push([line[a][0] + d[0] * h, line[a][1] + d[1] * h])
+    c.push([line[b][0] - e[0] * h, line[b][1] - e[1] * h], line[b])
+  }
+  let v = c.slice(1, -1).flat(), damp = .01
+  const first = v.slice(), full = v => [line[0], ...Array.from({length: v.length / 2}, (_, i) => [v[2 * i], v[2 * i + 1]]), line[N - 1]]
+  const miss = v => [...sampled(full(v), 16).map(q => away(line, q[0], q[1])), ...v.map((x, i) => (x - first[i]) * .002)]
+  const sum = r => r.reduce((s, x) => s + x * x, 0)
+  let r = miss(v), cost = sum(r)
+  for (let round = 0; round < 25; round++) {
+    const J = v.map((x, i) => { const w = v.slice(); w[i] += .5; return miss(w).map((y, k) => (y - r[k]) / .5) })
+    const A = J.map(a => J.map(b => a.reduce((s, x, k) => s + x * b[k], 0))), g = J.map(a => -a.reduce((s, x, k) => s + x * r[k], 0))
+    let better = false
+    for (let t = 0; t < 6 && !better; t++) {
+      const step = solve(A.map((row, i) => row.map((x, j) => i === j ? x * (1 + damp) + 1e-9 : x)), g.slice())
+      const w = v.map((x, i) => x + step[i]), q = miss(w), s = sum(q)
+      if (s < cost) { better = cost - s > cost * 1e-3; v = w; r = q; cost = s; damp = Math.max(damp / 5, 1e-6); if (!better) t = 9 }
+      else damp *= 6
+    }
+    if (!better) break
+  }
+  const done = full(v)
+  return [done, Math.max(...sampled(done, 24).map(q => Math.abs(away(line, q[0], q[1]))))]
+}
+const CLOSE = 4  // units an edge may be off before another piece is added
+function shorten(line, least) {
+  let best = null
+  for (let n = Math.max(2, Math.min(12, Math.round(least))); n <= 12; n++) {
+    const f = fit(line, n)
+    if (!f[0].flat().every(Number.isFinite)) continue
+    if (!best || f[1] < best[1]) best = f
+    if (f[1] < CLOSE) break
+  }
+  if (!best) throw Error()
+  return best[0]
+}
+
+// ---------- drawing ----------
+function draw(p, settings) {
+  const places = Math.min(Math.max(Math.round(p.decimals), 0), 8)
+  const num = v => {
+    if (!Number.isFinite(v)) throw Error()
+    return String(+v.toFixed(places)).replace(/^(-?)0\./, '$1.')
+  }
+  const round = q => [+q[0].toFixed(places), +q[1].toFixed(places)]
+  const f = v => { if (!Number.isFinite(v)) throw Error(); return String(+v.toFixed(4)) }
+  const thick = v => f(Math.max(v, 0))
+  const join = list => list.reduce((s, t) => s + (s && t[0] !== '-' ? ' ' : '') + t, '')
+  const xy = q => join([num(q[0]), num(q[1])])
+  // Path text for a curve; every step is written absolute or relative, whichever is shorter.
+  const text = c => {
+    c = c.map(round)
+    let out = '', from = c[0], last = ''
+    for (let i = 1; i < c.length; i += i === 1 ? 3 : 2) {
+      const pts = c.slice(i, i === 1 ? 4 : i + 2), letter = i === 1 ? 'c' : 's'
+      const abs = join(pts.flat().map(num)), rel = join(pts.flatMap(q => [num(q[0] - from[0]), num(q[1] - from[1])]))
+      const options = [[letter.toUpperCase(), abs], [letter, rel]].map(([l, t]) => [l === last ? (t[0] === '-' ? t : ' ' + t) : l + t, l])
+      const pick = options[1][0].length < options[0][0].length ? options[1] : options[0]
+      out += pick[0]; last = pick[1]; from = pts.at(-1)
+    }
+    return out
+  }
+
+  const arm = makeArm(p)
+  const count = Math.max(1, Math.min(60, Math.ceil(p.arms))), step = p.fan / p.arms, grow = p.grow / 100
+  // The covering arm is the same arm, turned back by weave_step places.
+  const ca = -step * p.weave_step * RAD, cg = grow ** -p.weave_step, C = Math.cos(ca) * cg, S = Math.sin(ca) * cg
+  const cover = extra => u => { const [x, y] = arm.point(u, -1, extra); return [x * C - y * S, x * S + y * C] }
+  const woven = p.weave && count > 1 && Math.round(p.weave_step * 1e6) !== 0, limit = p.weave_search / 100
+  const inner = u => arm.point(u, -1), outer = u => arm.point(u, 1)
+  if (p.center_curve) {
+    // One side of the centre figure runs between these two points of the inner edge.
+    const side = count > 1 ? meet(inner, cover(0), limit) : null
+    const total = p.length + p.root, a = side ? side[0] * total : p.root - 100, b = side ? side[1] * total : p.root + 100
+    arm.dent = {s: (a + b) / 2 + p.center_spot, reach: Math.max(Math.abs(b - a), 1) * p.center_reach / 100}
+  }
+
+  // The bell hides the arm end when both corners of the tip are inside it.
+  const bell = bellPlace(p, arm.tip), tilt = arm.tip[2] / RAD + p.bell_turn, R = Math.max(p.bell_size, 0), wide = R * p.bell_oval / 100
+  const depth = ([x, y]) => {  // 1 on the bell's edge, less inside
+    const c = Math.cos(tilt * RAD), s = Math.sin(tilt * RAD), dx = x - bell[0], dy = y - bell[1]
+    return Math.hypot((dx * c + dy * s) / wide, (dy * c - dx * s) / R)
+  }
+  const hidden = p.bell_on && R > 0 && wide > 0 && depth(inner(1)) < 1 && depth(outer(1)) < 1
+  const lid = cover(-p.weave_gap)
+  const line = edge => {  // from the arm above (or the root) to the bell (or the tip)
+    const from = (woven && meet(edge, lid, limit) || [0])[0]
+    let to = 1
+    if (hidden) {
+      let lo = 1
+      while (lo > from && depth(edge(lo)) < 1) lo -= 1 / 400
+      if (lo > from) {
+        let hi = lo + 1 / 400
+        for (let k = 0; k < 25; k++) { const m = (lo + hi) / 2; depth(edge(m)) < 1 ? hi = m : lo = m }
+        to = hi
+      }
+    }
+    return Array.from({length: 161}, (_, i) => edge(from + (to - from) * i / 160))
+  }
+  const exact = Object.keys(DEFAULTS).every(k => FREE.has(k) || p[k] === DEFAULTS[k] || HELPS[k]?.(p))
+  const inside = exact ? EXACT.inner : shorten(line(inner).reverse(), p.pieces)
+  const outside = exact ? EXACT.outer : shorten(line(outer), p.pieces)
+  const lines = Math.max(0, Math.min(40, Math.round(p.stripes))), stripes = []
+  for (let k = 1; k <= lines; k++) stripes.push(shorten(line(u => arm.point(u, 1 - 2 * k / (lines + 1))), p.pieces))
+
+  const place = k => `rotate(${f(step * k)})` + (grow !== 1 ? ` scale(${f(grow ** k)})` : '')
+  // A bell that only touches the ends of its own arm can be part of the arm's path. Otherwise the
+  // bells are separate white circles on top, so they cover whatever is behind them.
+  const alone = () => {
+    const reach = p.shape_size * (1 + Math.abs(p.shape_curve) / 100)
+    if (p.shape_on && Math.hypot(...bell) < R + reach) return false
+    const all = [inside, outside, ...stripes].flatMap(c => sampled(c, 24))
+    for (let k = 1 - count; k < count; k++) {
+      const a = step * k * RAD, g = grow ** k, c = Math.cos(a) * g, s = Math.sin(a) * g, at = ([x, y]) => [x * c - y * s, x * s + y * c]
+      if (all.some(q => depth(at(q)) < 1 - 3 / R)) return false
+      if (k) { const b = at(bell); if (Math.hypot(b[0] - bell[0], b[1] - bell[1]) < R * (1 + g)) return false }
+    }
+    return true
+  }
+  const merged = hidden && p.bell_oval === 100 && p.bell_line === p.line && !(p.dot_size > 0) && R > 12 && alone()
+  let ring = ''
+  if (merged) {
+    if (exact) ring = EXACT.ring
+    else {
+      // An arc cannot be a full circle, so it stops a few units early and z closes it. Take the
+      // stop that puts the centre closest to the right place.
+      const m = round(inside[0]), r = +R.toFixed(places)
+      let best = [Infinity]
+      for (let x = -9; x <= 9; x++) for (let y = -9; y <= 9; y++) {
+        const l = Math.hypot(x, y)
+        if (l < 1 || l > 9) continue
+        const k = Math.sqrt(r * r - l * l / 4) / l, e = Math.hypot(m[0] + x / 2 + y * k - bell[0], m[1] + y / 2 - x * k - bell[1])
+        if (e < best[0]) best = [e, x, y]
+      }
+      const d = join([num(best[1]), num(best[2])])
+      ring = `M${xy(m)}a${num(r)} ${num(r)} 0 1 1${d[0] === '-' ? '' : ' '}${d}z`
+    }
+  }
+
+  const pad = (s, n) => s.replace(/^(?=.)/gm, ' '.repeat(n))
+  const path = (rows, attrs = '') => rows.length > 1 ? `<path${attrs} d="\n${pad(rows.join('\n'), 2)}"/>` : `<path${attrs} d="${rows[0]}"/>`
+  const start = c => 'M' + xy(c[0])
+  const rows = merged ? [ring, text(inside)] : [start(inside) + text(inside)]
+  rows.push(start(outside) + text(outside) + (hidden ? '' : 'L' + xy(inside[0])))
+  const inlines = stripes.map(c => start(c) + text(c)), same = p.stripe_line === p.line
+  const repeat = (id, name) => count < 2 ? '' :
+    `<!-- the same ${name} ${['', 'one more time', 'two more times'][count - 1] || count - 1 + ' more times'} -->\n` +
+    Array.from({length: count - 1}, (_, k) => `<use href="#${id}" transform="${place(k + 1)}"/>\n`).join('')
+
+  let body = `<!-- one arm: ${merged ? 'bell, ' : ''}inner edge, outer edge${lines ? ', inner lines' : ''} -->\n`
+  if (lines && !same) body += `<g id="a">\n${pad(path(rows) + '\n' + path(inlines, ` stroke-width="${thick(p.stripe_line)}"`), 2)}\n</g>\n`
+  else body += path([...rows, ...inlines], ' id="a"') + '\n'
+  body += repeat('a', 'arm')
+  if (p.shape_on) {
+    const n = Math.max(2, Math.min(60, Math.round(p.shape_corners))), r = p.shape_size
+    const q = (r, k) => { const a = (p.shape_turn - 90 + 360 * k / n) * RAD; return xy([r * Math.cos(a), r * Math.sin(a)]) }
+    let d = 'M' + q(r, 0)
+    for (let k = 0; k < n; k++) d += `Q${q(r * (Math.cos(Math.PI / n) + p.shape_curve / 100), k + .5)} ${q(r, k + 1)}`
+    body += `<!-- centre shape -->\n<path fill="#fff"${p.shape_line === p.line ? '' : ` stroke-width="${thick(p.shape_line)}"`} d="${d}z"/>\n`
+  }
+  if (p.bell_on && !merged) {
+    const own = p.bell_line === p.line ? '' : ` stroke-width="${thick(p.bell_line)}"`, id = p.dot_size > 0 ? '' : ' id="b"'
+    let shape = p.bell_oval === 100
+      ? `<circle${id} cx="${num(bell[0])}" cy="${num(bell[1])}" r="${num(R)}" fill="#fff"${own}/>`
+      : `<ellipse${id} rx="${num(wide)}" ry="${num(R)}" fill="#fff"${own} transform="translate(${xy(bell).replace(/(\d)-/, '$1 -')}) rotate(${f(tilt)})"/>`
+    if (p.dot_size > 0) {
+      const c = Math.cos(arm.tip[2]), s = Math.sin(arm.tip[2])
+      shape = `<g id="b">\n  ${shape}\n  <circle cx="${num(bell[0] + p.dot_along * c + p.dot_side * s)}" cy="${num(bell[1] + p.dot_along * s - p.dot_side * c)}" r="${num(p.dot_size)}" fill="#000" stroke="none"/>\n</g>`
+    }
+    body += `<!-- bell${p.dot_size > 0 ? ' with a dot' : ''}, white so it covers the lines behind it -->\n${shape}\n${repeat('b', 'bell')}`
+  }
+
+  const z = p.zoom / 100, sx = z * p.stretch_x / 100 * (p.flip ? -1 : 1), sy = z * p.stretch_y / 100
+  const wrap = [p.move_x || p.move_y ? `translate(${f(p.move_x)} ${f(p.move_y)})` : '', sx !== 1 || sy !== 1 ? `scale(${f(sx)} ${f(sy)})` : '', p.slant ? `skewX(${f(-p.slant)})` : ''].filter(Boolean).join(' ')
+  if (wrap) body = `<g transform="${wrap}">\n${pad(body, 2)}</g>\n`
+  const changed = Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== DEFAULTS[k]))
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1024 -1024 2048 2048" fill="none" stroke="#000" stroke-width="${thick(p.line)}">
+${settings ? `  <!-- jester ${JSON.stringify(changed)} -->\n` : ''}${p.paper_on ? '  <!-- white background -->\n  <circle r="9999" fill="#fff"/>\n' : ''}${pad(body, 2)}</svg>
+`
+  // Invisible handles for dragging the bells; they only exist on this page.
+  const grips = !p.bell_on ? '' : `<g${wrap && ` transform="${wrap}"`} stroke="none">` + Array.from({length: count}, (_, k) =>
+    `<circle class="bell" cx="${f(bell[0])}" cy="${f(bell[1])}" r="${f(R)}" fill="transparent" transform="${place(k)}"/>`).join('') + '</g>'
+  return {svg: out, page: out.replace('</svg>', grips + '</svg>')}
+}
+
+// ---------- settings ----------
+const near = a => ((a + 180) % 360 + 360) % 360 - 180
+const preset = name => ({...DEFAULTS, ...PRESETS[name]})
+function clean(raw) {  // accepts only known settings of the right kind
+  const p = {...DEFAULTS}
+  for (const [k, v] of Object.entries(raw || {})) {
+    if (!Object.hasOwn(DEFAULTS, k) || typeof v !== typeof DEFAULTS[k]) continue
+    p[k] = v
+  }
+  // Files from the previous page always wrote 1 decimal and 18 pieces; keep the short form instead.
+  if (raw && 'black_start' in raw) { p.decimals = DEFAULTS.decimals; p.pieces = DEFAULTS.pieces }
+  return p
+}
+const memory = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} },
+}
+let P = clean(memory.get('jester2')), origin = clean(memory.get('jester2-origin'))
+let kept = (memory.get('jester2-kept') || []).map(clean)
+let past = [], future = [], saved = JSON.stringify(P)
+
+// ---------- page ----------
+const rows = {}
+for (const [title, specs] of GROUPS) {
+  const box = document.createElement('details')
+  box.open = !['Extra centre shape', 'SVG file'].includes(title)
+  box.innerHTML = `<summary>${title}</summary>`
+  for (const [key, label, hint, def, min, max, step] of specs) {
+    const row = document.createElement('div'), name = document.createElement('label')
+    row.className = 'row'
+    name.htmlFor = 'in-' + key; name.textContent = label
+    if (hint) { const s = document.createElement('small'); s.textContent = hint; name.append(s) }
+    const input = (type, props) => Object.assign(document.createElement('input'), {type, ...props})
+    let parts
+    if (typeof def === 'number') {
+      const range = input('range', {min, max, step: step || 'any', id: 'in-' + key}), box = input('number', {step: 'any', ariaLabel: label})
+      range.oninput = () => set(key, +(+range.value).toFixed(max - min < 30 ? 3 : 1), range)
+      box.oninput = () => { if (box.value !== '' && Number.isFinite(+box.value)) set(key, +box.value, box) }
+      box.onblur = () => show()
+      parts = [range, box]
+    } else {
+      const one = input('checkbox', {id: 'in-' + key, className: 'wide'})
+      one.oninput = () => set(key, one.checked, one)
+      parts = [one]
+    }
+    parts.forEach(e => e.addEventListener('change', commit))
+    const undo = Object.assign(document.createElement('button'), {className: 'undo', textContent: '↺', title: 'Back to the start value', ariaLabel: 'Reset ' + label})
+    undo.onclick = () => { set(key, origin[key]); commit() }
+    row.append(name, ...parts, undo); box.append(row)
+    rows[key] = {row, parts}
+  }
+  $('panel').append(box)
+}
+function show(skip) {
+  for (const key in rows) {
+    const {row, parts} = rows[key], v = P[key]
+    row.classList.toggle('changed', v !== origin[key])
+    for (const e of parts) if (e !== skip) e.type === 'checkbox' ? e.checked = v : e.value = v
+  }
+  $('undo').disabled = !past.length; $('redo').disabled = !future.length
+  try { $('view').innerHTML = draw(P).page; $('note').textContent = '' }
+  catch { $('note').textContent = 'These numbers cannot be drawn. The picture shows the last version that worked.' }
+}
+function set(key, value, from) {
+  if (key === 'bell_stick' && !value) {  // let go of the tip without a jump
+    const t = spine(P)[STEPS]
+    P.bell_distance = +Math.hypot(t[0], t[1]).toFixed(1)
+    P.bell_angle = +near(Math.atan2(t[1], t[0]) / RAD + 90 - P.turn).toFixed(2)
+  }
+  P[key] = value; show(from)
+}
+function commit() {  // one undo step per finished change
+  const now = JSON.stringify(P)
+  if (now === saved) return
+  past.push(saved); future = []; saved = now
+  memory.set('jester2', P); show()
+}
+function load(p, asStart) {
+  P = clean(p)
+  if (asStart) { origin = {...P}; memory.set('jester2-origin', origin) }
+  commit(); show()
+}
+function travel(from, to) {
+  if (!from.length) return
+  to.push(saved); saved = from.pop(); P = JSON.parse(saved)
+  memory.set('jester2', P); show()
+}
+$('undo').onclick = () => travel(past, future)
+$('redo').onclick = () => travel(future, past)
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return
+  const k = e.key.toLowerCase()
+  if (k !== 'z' && k !== 'y') return
+  e.preventDefault(); commit()
+  k === 'y' || e.shiftKey ? travel(future, past) : travel(past, future)
+})
+$('start').append(new Option('Start from...', ''), ...Object.keys(PRESETS).map(n => new Option(n, n)))
+$('start').onchange = e => { if (e.target.value) load(preset(e.target.value), true); e.target.value = '' }
+$('shuffle').onclick = () => {
+  const keys = ['center_gap','center_curve','center_follow','length','curve_start','curve_tip','curl_late','tilt','hook','width_start','near_centre','width_tip','taper','belly','bell_size']
+  for (const k of keys.sort(() => Math.random() - .5).slice(0, 6)) {
+    const [, , , , min, max] = SPEC.find(s => s[0] === k)
+    const v = P[k] + (Math.random() - .5) * Math.min((max - min) * .12, Math.abs(P[k]) * .6 || 1e9)
+    P[k] = +Math.min(max, Math.max(min, v)).toFixed(max - min < 30 ? 2 : 1)
+  }
+  commit()
+}
+function drawKept() {
+  $('kept').replaceChildren(...kept.map((p, i) => {
+    const box = document.createElement('div'), open = document.createElement('button'), drop = document.createElement('button')
+    const img = new Image()
+    try { img.src = 'data:image/svg+xml,' + encodeURIComponent(draw(p).svg) } catch {}
+    img.alt = 'Kept version ' + (i + 1); open.className = 'open'; open.append(img); open.onclick = () => load(p)
+    drop.className = 'drop'; drop.textContent = '×'; drop.ariaLabel = 'Remove kept version ' + (i + 1)
+    drop.onclick = () => { kept.splice(i, 1); memory.set('jester2-kept', kept); drawKept() }
+    box.append(open, drop); return box
+  }))
+}
+$('keep').onclick = () => { kept.push({...P}); memory.set('jester2-kept', kept); drawKept() }
+const save = settings => {
+  try {
+    const url = URL.createObjectURL(new Blob([draw(P, settings).svg], {type: 'image/svg+xml'}))
+    Object.assign(document.createElement('a'), {href: url, download: 'jester.svg'}).click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {}
+}
+$('save').onclick = () => save(true)
+$('clean').onclick = () => save(false)
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(draw(P).svg); $('copy').textContent = 'Copied' } catch { $('copy').textContent = 'Copy failed' }
+  setTimeout(() => $('copy').textContent = 'Copy SVG', 1200)
+}
+$('open').onclick = () => $('file').click()
+$('file').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''
+  if (!file) return
+  try {
+    const code = await file.text(), found = code.match(/<!-- jester (\{.*?\}) -->/), tidy = s => s.replace(/<!--.*?-->|\s/gs, '')
+    // jester.svg itself has no settings line, but it is the start version.
+    if (!found && tidy(code) !== tidy(draw(DEFAULTS).svg)) throw Error()
+    load(found ? JSON.parse(found[1]) : {}, true)
+  } catch { $('note').textContent = 'This SVG has no slider settings, so it cannot be opened here.' }
+}
+// Dragging any bell moves them all: the pointer is read in the frame of the grabbed copy.
+$('view').onpointerdown = e => {
+  const bell = e.target.closest('.bell')
+  if (!bell) return
+  e.preventDefault()
+  // For the original, the parent frame is the right one; <use> copies add their own turn.
+  const back = bell.getScreenCTM().inverse(), tip = spine(P)[STEPS]
+  const read = ev => new DOMPoint(ev.clientX, ev.clientY).matrixTransform(back)
+  const from = read(e), along = P.bell_along, side = P.bell_side, c = Math.cos(tip[2]), s = Math.sin(tip[2])
+  const view = $('view')
+  view.setPointerCapture(e.pointerId)
+  view.onpointermove = ev => {
+    const q = read(ev), dx = q.x - from.x, dy = q.y - from.y
+    P.bell_along = +(along + dx * c + dy * s).toFixed(1)
+    P.bell_side = +(side + dx * s - dy * c).toFixed(1)
+    show()
+  }
+  view.onpointerup = view.onpointercancel = () => { view.onpointermove = view.onpointerup = view.onpointercancel = null; commit() }
+}
+drawKept(); show()
+</script>
+</html>
