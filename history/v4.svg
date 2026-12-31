@@ -1,39 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1024 -1024 2048 2048"
-  fill="#fff" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1066 -1066 2132 2132"
+  fill="#fff" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
+  data-v4='{"v":2}'>
+  <!-- v4 -->
   <defs>
-    <!-- half of one band: inner edge, outer edge; flipped copy is the other half -->
-    <path id="half" d="
-      M76 0C76 52 69 100 57 150C-15 450-173 735-477 659C-605 627-702 512-671 390C-651 311-578 257-500 277
-      L-474 195C-615 146-755 244-788 390C-838 611-651 808-414 835C35 886 307 428 307 0"/>
-    <g id="halves">
-      <use href="#half"/>
-      <use href="#half" transform="rotate(120)"/>
-      <use href="#half" transform="rotate(240)"/>
-    </g>
-    <!-- only the loop, where it goes over -->
-    <clipPath id="cut">
-      <path d="M-1024 450H1024V1024H-1024z"/>
-    </clipPath>
-    <g id="loops">
-      <use href="#half" clip-path="url(#cut)"/>
-      <use href="#half" clip-path="url(#cut)" transform="rotate(120)"/>
-      <use href="#half" clip-path="url(#cut)" transform="rotate(240)"/>
-    </g>
-    <!-- three balls -->
-    <g id="balls">
-      <circle id="ball" cx="-435" cy="260" r="85"/>
-      <use href="#ball" transform="rotate(120)"/>
-      <use href="#ball" transform="rotate(240)"/>
-    </g>
+    <!-- one whole band: inner edge, then outer edge -->
+    <path id="band" d="
+      M-554-320C-633-314-697-375-708-454C-725-576-625-683-498-709C-322-745-198-671-91-514C3-376 76-126 76 0
+      C76 126 3 376-91 514C-198 671-322 745-498 709C-625 683-725 576-708 454C-697 375-633 314-554 320
+      L-541 233C-685 209-809 319-827 465C-854 684-664 865-430 884C-198 903-27 782 85 646C113 612 307 371 307 0
+      C307-371 113-612 85-646C-27-782-198-903-430-884C-664-865-854-684-827-465C-809-319-685-209-541-233z"/>
+    <!-- parts that go over the next band: first half, second loop -->
+    <clipPath id="half"><path d="M-1066 0H1066V1066H-1066z"/></clipPath>
+    <clipPath id="loop"><path d="M-1066-484H1066V-1066H-1066z"/></clipPath>
+    <!-- one ball, turned to six places -->
+    <circle id="ball" cy="-576" r="72"/>
   </defs>
   <!-- background -->
-  <circle r="2048"/>
-  <!-- three bands: flipped halves under, then halves over -->
-  <use href="#halves" transform="scale(1 -1)"/>
-  <use href="#halves"/>
-  <!-- flipped loops again, over -->
-  <use href="#loops" transform="scale(1 -1)"/>
+  <circle r="2132" stroke="none"/>
+  <!-- three bands, everything that lies under -->
+  <use href="#band"/>
+  <use href="#band" transform="rotate(120)"/>
+  <use href="#band" transform="rotate(240)"/>
+  <!-- first halves, over -->
+  <use href="#band" clip-path="url(#half)"/>
+  <use href="#band" clip-path="url(#half)" transform="rotate(120)"/>
+  <use href="#band" clip-path="url(#half)" transform="rotate(240)"/>
+  <!-- second loops, over -->
+  <use href="#band" clip-path="url(#loop)"/>
+  <use href="#band" clip-path="url(#loop)" transform="rotate(120)"/>
+  <use href="#band" clip-path="url(#loop)" transform="rotate(240)"/>
   <!-- balls on top -->
-  <use href="#balls"/>
-  <use href="#balls" transform="scale(1 -1)"/>
+  <use href="#ball"/>
+  <use href="#ball" transform="rotate(60)"/>
+  <use href="#ball" transform="rotate(120)"/>
+  <use href="#ball" transform="rotate(180)"/>
+  <use href="#ball" transform="rotate(240)"/>
+  <use href="#ball" transform="rotate(300)"/>
 </svg>

@@ -100,13 +100,15 @@ const SAMPLES = 400
 // as curves, cuts says at which u each curve ends. tail: the part before y = 0. Sliders bend the first two
 // tables, the exact edges correct the result, so without changes a shape is exactly like its file.
 const BASES = {
+  // The balls sit exactly in the middle: the edges pass through -91 514 and 85 646, the squared distance to the ball
+  // at 0 576 is 12125 for both, and all other points are further away. plus: added to these two sliders.
   v4: {
-    lo: 0, a0: 90, mid: 76, long: 1992, back: 4, end: .9771, turned: 325, cross: 1,
+    plus: {arm: 7, round: 8}, lo: 0, a0: 90, mid: 76, long: 1992, back: 4.4, end: .9646, turned: 325, cross: 1,
     bend: [1.453, 1.292, .973, .728, .693, .947, 1.376, 1.743, 1.945, 2.04, 2.085, 2.113, 2.161, 2.276, 2.492, 2.768, 3.043, 3.319, 3.629, 3.991, 4.408, 4.871, 5.35, 5.816, 6.238],
     wide: [115.1, 115.7, 116.8, 117.8, 118.2, 117.2, 114.4, 110.4, 105.6, 100.5, 95.6, 91.1, 87, 83.1, 79.2, 75.3, 71.4, 67.4, 63.4, 59.4, 55.5, 51.7, 48.1, 44.6, 41.3],
-  inner: [[[76, 0], [76, 52], [69, 100], [57, 150]], [[57, 150], [-15, 450], [-173, 735], [-477, 659]], [[-477, 659], [-605, 627], [-702, 512], [-671, 390]], [[-671, 390], [-651, 311], [-578, 257], [-500, 277]]],
-  outer: [[[307, 0], [307, 428], [35, 886], [-414, 835]], [[-414, 835], [-651, 808], [-838, 611], [-788, 390]], [[-788, 390], [-755, 244], [-615, 146], [-474, 195]]],
-    cuts: {inner: [0, .0887, .5866, .824, .9771], outer: [0, .5393, .8097, .9771]}},
+    inner: [[[76, 0], [76, 126], [3, 376], [-91, 514]], [[-91, 514], [-198, 671], [-322, 745], [-498, 709]], [[-498, 709], [-625, 683], [-725, 576], [-708, 454]], [[-708, 454], [-697, 375], [-633, 314], [-554, 320]]],
+    outer: [[[307, 0], [307, 371], [113, 612], [85, 646]], [[85, 646], [-27, 782], [-198, 903], [-430, 884]], [[-430, 884], [-664, 865], [-854, 684], [-827, 465]], [[-827, 465], [-809, 319], [-685, 209], [-541, 233]]],
+    cuts: {inner: [0, .2895, .578, .8135, .9646], outer: [0, .2915, .5315, .799, .9646]}},
   v2: {
     lo: -0.14, a0: 87.81, mid: 72.7, long: 2018, back: -29.4, end: 0.9752, turned: 325, cross: 1,
     bend: [1.522, 1.613, 1.646, 1.441, 1.191, 1.103, 1.12, 1.162, 1.224, 1.318, 1.436, 1.581, 1.747, 1.92, 2.055, 2.129, 2.233, 2.416, 2.657, 2.996, 3.3, 3.443, 3.569, 4.013, 4.769, 5.137, 4.52, 3.33, 2.118],
@@ -132,7 +134,7 @@ const baseOf = P => BASES[P.base]
 // key, name, hint, from, to, step, group
 const SLIDERS = [
   ['size', 'Bands apart', 'compact or open, same thickness', -13, 18, 1, 'shape'],
-  ['arm', 'Arm length', 'from the middle to the loop', -9, 23, 1, 'shape'],
+  ['arm', 'Arm length', 'from the middle to the loop', -16, 23, 1, 'shape'],
   ['loop', 'Loop size', '', -10, 27, 1, 'shape'],
   ['curl', 'Curl', 'how far the ends curl in', -18, 35, 1, 'shape'],
   ['oval', 'Loop shape', 'left: taller, right: wider', -25, 9, 1, 'shape'],
@@ -141,7 +143,7 @@ const SLIDERS = [
   ['bulge', 'Thickness in the middle', '', -30, 30, 1, 'shape'],
   ['turn', 'Turn', 'the whole logo, in degrees', -180, 180, .1, 'shape'],
   ['mid', 'Middle size', '', -40, 35, 1, 'shape'],
-  ['round', 'Middle roundness', '', -40, 60, 1, 'shape'],
+  ['round', 'Middle roundness', '', -48, 60, 1, 'shape'],
   ['ball', 'Ball size', '', 40, 140, 1, 'ball'],
   ['slide', 'Ball position', 'nearer or further from the middle', -70, 70, 1, 'ball'],
   ['ballLine', 'Ball line', '0 = same as the other lines', 0, 70, 1, 'ball'],
@@ -183,7 +185,7 @@ const flat = v => ({t: 'flat', v})
 const START = {
   base: 'v4', build: 'bands', way: 'left', turn: 0,
   size: 0, arm: 0, loop: 0, curl: 0, oval: 0, width: 0, ends: 0, bulge: 0, mid: 0, round: 0,
-  ball: 85, slide: 0, ballLine: 0, ballGap: 0,
+  ball: 72, slide: 0, ballLine: 0, ballGap: 0,
   line: 16, innerLine: 0, outerLine: 0, gap: 0, stripe: 0, double: 0, side: 0, sideAt: 'inner', shadow: 0, shadowWide: 40, cast: 0, castFar: 40, castSoft: 10, castAngle: 45, castWay: 'out', deep: 0, deepAngle: 45, deepWay: 'in', tube: 0, gloss: 0, orb: 0, zone: 'all', ballPart: 'all', arms3d: [1, 1, 1, 1, 1, 1], balls3d: [1, 1, 1, 1, 1, 1], ring: 0, ringGap: 60,
   // bands: one paint for a whole band, or two: arm and rest (see C.split); balls clockwise from the top
   bands: [[flat(0)], [flat(0)], [flat(0)]], balls: Array.from({length: 6}, () => flat(0)),
@@ -204,14 +206,14 @@ function read(T, u) {  // smooth value from a table
 
 // ---- the band as many points: centre, inner edge, outer edge ----
 function model(P) {
-  const B = baseOf(P), n = Math.round(SAMPLES * 1.35), du = 1 / SAMPLES, k = x => 1 + x / 100, open = k(P.size), from = u => (u - B.lo) / (1 - B.lo)
+  const B = baseOf(P), arm = P.arm + (B.plus?.arm ?? 0), round = P.round + (B.plus?.round ?? 0), n = Math.round(SAMPLES * 1.35), du = 1 / SAMPLES, k = x => 1 + x / 100, open = k(P.size), from = u => (u - B.lo) / (1 - B.lo)
   const half = u => read(B.wide, from(u)) * k(P.width) * (1 + P.ends / 100 * step(u, .4, 1)) * (1 + P.bulge / 100 * Math.exp(-((u / .22) ** 2)))
   const walk = (dir, n) => {  // from the middle to the ball, or back into the tail
     let base = B.a0, a = B.a0, at = [B.mid * open + P.mid + half(0), 0]
     const M = {u: [], c: [], a: [], w: [], bend: []}
     for (let j = 0; j <= n; j++) {
-      const u = dir * j * du, scale = open * (1 + P.arm / 100 * (1 - step(u, .3, .55)) + P.loop / 100 * step(u, .35, .6))
-      const s = u * B.long, extra = P.round / 100 * (Math.exp(-((s / 150) ** 2)) - .5 * Math.exp(-(((s - 330) / 150) ** 2))) * 2.4
+      const u = dir * j * du, scale = open * (1 + arm / 100 * (1 - step(u, .3, .55)) + P.loop / 100 * step(u, .35, .6))
+      const s = u * B.long, extra = round / 100 * (Math.exp(-((s / 150) ** 2)) - .5 * Math.exp(-(((s - 330) / 150) ** 2))) * 2.4
       const straight = u > 1 ? Math.max(.12, 1 - (u - 1) * 9) : 1  // past the ball the end runs on nearly straight
       const b = read(B.bend, from(u)) * straight, turnBy = (b * (1 + P.curl / 100 * step(u, .55, .85)) * (1 + P.oval / 100 * Math.cos(2 * base * RAD)) + extra) * du * B.long / 1000 / RAD
       M.u.push(u); M.c.push(at); M.a.push(a); M.w.push(half(u)); M.bend.push(turnBy * RAD / (du * B.long * scale))
@@ -622,7 +624,7 @@ function build(P, opt = {}) {
     const L = [0, 1, 2].map(i => `<g${rot(i * 120)}><use href="#band" transform="${moved(i * 120, P.castFar)}"/></g>`); for (const i of places) L.push(`<g${rot(i * 60)}><use href="#ball" transform="${moved(i * 60, P.castFar)}"/></g>`)
     inner.push('<!-- shadow on the background -->', `<g ${darkness}${blur.replace('softBand', 'soft')}>\n    ${L.join('\n    ')}\n  </g>`)
   }
-  const set = changed(asked), data = Object.keys(set).length ? ` data-v4='${JSON.stringify(set)}'` : ` data-v4='{}'`
+  const data = ` data-v4='${JSON.stringify(changed(asked))}'`
   B.unshift(...inner)
   if (right || P.turn) B.splice(0, B.length, right ? '<!-- mirrored: the arms turn right -->' : '<!-- the whole logo, turned -->', `<g transform="${[P.turn && `rotate(${P.turn})`, right && 'scale(1 -1)'].filter(Boolean).join(' ')}">\n    ${B.join('\n  ').replace(/\n/g, '\n  ')}\n  </g>`)
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-${V} -${V} ${2 * V} ${2 * V}"
@@ -638,7 +640,13 @@ ${opt.note ? `  <!-- ${opt.note} -->\n` : ''}  <defs>
 }
 
 // ---- settings ----
-function changed(P) { const o = {}; for (const k in START) if (!same(P[k], START[k])) o[k] = P[k]; return o }
+function changed(P) { const o = {v: 2}; for (const k in START) if (!same(P[k], START[k])) o[k] = P[k]; return o }
+// settings saved without v are from before v4 was centred, when arm, round and ball counted from other values
+function upgrade(raw) {
+  if (!raw || raw.v) return raw
+  const n = {...raw, ball: raw.ball ?? 85}; if ((raw.base ?? 'v4') === 'v4') { n.arm = (raw.arm ?? 0) - 7; n.round = (raw.round ?? 0) - 8 }
+  return n
+}
 function clean(raw) {  // keeps only known settings of the right kind
   const P = copy(START); if (!raw || typeof raw !== 'object') return P
   const grey = v => v === null ? null : Number.isFinite(v) ? clamp(v, 0, 100) : 0
@@ -684,9 +692,9 @@ function describe(P) {
 // v1.svg to v4.svg as settings
 const VERSIONS = [
   ['v1', {base: 'v1', build: 'arms', ball: 106, side: BASES.v1.side, sideAt: 'outer', sideInk: flat(100), turn: 12.9}],
-  ['v2', {base: 'v2', build: 'arms'}],
-  ['v3', {base: 'v2'}],
-  ['v4', {arm: 8, round: 8, ball: 72}]]
+  ['v2', {base: 'v2', build: 'arms', ball: 85}],
+  ['v3', {base: 'v2', ball: 85}],
+  ['v4', {}]]
 const HOME = clean(VERSIONS[3][1])  // what "Start again" and the start outline use
 
 // ---------- state ----------
@@ -984,12 +992,12 @@ $('hold').onpointerdown = () => ghost(true); $('hold').onpointerup = $('hold').o
 $('hold').onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') ghost(true) }; $('hold').onkeyup = () => ghost(false)
 $('zoom').onclick = () => { eye = {k: 1, x: 0, y: 0}; look() }
 const save = (name, blob) => { const a = make('a', {download: name, href: URL.createObjectURL(blob)}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
-const finished = () => { const d = describe(P); return build(P, {note: d.length ? 'changes: ' + d.join(', ') : 'v4 before arm length, roundness and ball size changed'}).svg }
+const finished = () => { const d = describe(P); return build(P, {note: d.length ? 'changes: ' + d.join(', ') : 'v4'}).svg }
 $('save').onclick = () => save('logo.svg', new Blob([finished()], {type: 'image/svg+xml'}))
 $('png').onclick = () => { const i = new Image(); i.onload = () => { const c = make('canvas', {width: 2048, height: 2048}); c.getContext('2d').drawImage(i, 0, 0, 2048, 2048); c.toBlob(b => save('logo.png', b)) }; i.src = url(R.svg) }
 $('open').onclick = () => $('file').click()
 function openText(t) {
-  const m = t.match(/data-v4='([^']*)'/); if (m) { try { return load(JSON.parse(m[1])) } catch { return say('The settings in this file are damaged') } }
+  const m = t.match(/data-v4='([^']*)'/); if (m) { try { return load(upgrade(JSON.parse(m[1]))) } catch { return say('The settings in this file are damaged') } }
   say('This SVG was not made by this editor, so it has no settings to continue from')
 }
 $('file').onchange = async e => { const f = e.target.files[0]; if (f) openText(await f.text()); e.target.value = '' }
@@ -1011,7 +1019,7 @@ $('copy').onclick = async () => { try { await navigator.clipboard.writeText(fini
 
 // ---------- start ----------
 {
-  const old = store('now'), k = store('kept'), p = store('power'); if (Array.isArray(k)) kept = k; if (p >= 1 && p <= 10) { $('power').value = p; $('powerText').textContent = p }
+  const old = upgrade(store('now')), k = store('kept'), p = store('power'); if (Array.isArray(k)) kept = k.map(upgrade); if (p >= 1 && p <= 10) { $('power').value = p; $('powerText').textContent = p }
   draw(); if (old && !use(clean(old))) { past = [copy(P)]; at = 0 }
   showKept(); sync(); code()
 }
