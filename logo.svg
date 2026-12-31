@@ -1,57 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1024 -1024 2048 2048" stroke="#000" stroke-width="16">
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1024 -1024 2048 2048"
+  fill="#fff" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <!-- half of one band: inner edge, outer edge; flipped copy is the other half -->
+    <path id="half" d="
+      M76 0C76 52 69 100 57 150C-15 450-173 735-477 659C-605 627-702 512-671 390C-651 311-578 257-500 277
+      L-474 195C-615 146-755 244-788 390C-838 611-651 808-414 835C35 886 307 428 307 0"/>
+    <g id="halves">
+      <use href="#half"/>
+      <use href="#half" transform="rotate(120)"/>
+      <use href="#half" transform="rotate(240)"/>
+    </g>
+    <!-- only the loop, where it goes over -->
+    <clipPath id="cut">
+      <path d="M-1024 450H1024V1024H-1024z"/>
+    </clipPath>
+    <g id="loops">
+      <use href="#half" clip-path="url(#cut)"/>
+      <use href="#half" clip-path="url(#cut)" transform="rotate(120)"/>
+      <use href="#half" clip-path="url(#cut)" transform="rotate(240)"/>
+    </g>
+    <!-- three balls -->
+    <g id="balls">
+      <circle id="ball" cx="-435" cy="260" r="85"/>
+      <use href="#ball" transform="rotate(120)"/>
+      <use href="#ball" transform="rotate(240)"/>
+    </g>
+  </defs>
   <!-- background -->
-  <circle r="2048" fill="#fff"/>
-  <!-- black arms: start -->
-  <g id="a">
-    <path fill="#fff" stroke="none" d="
-      M72-95C-2-84-57-57-118-14c-84 57-160 131-216 215
-      l-206-61C-488 31-412-65-321-144c99-86 214-150 337-196
-      c15 40 28 81 37 123c9 40 16 81 19 122z"/>
-    <path fill="none" d="
-      M72-95C-2-84-57-57-118-14c-84 57-160 131-216 215
-      M16-340c-125 47-243 113-343 201C-415-61-489 33-540 140
-      M15-340c16 40 29 81 38 123c9 40 16 81 19 122"/>
-  </g>
-  <use href="#a" transform="rotate(120)"/>
-  <use href="#a" transform="rotate(240)"/>
-  <!-- black arms: neck -->
-  <g id="b">
-    <path fill="#fff" stroke="none" d="
-      M-103 827c55-11 107-40 135-90c28-48 25-98 4-148
-      l48-66c49 64 72 136 53 216C117 819 62 881-9 920
-      z"/>
-    <path fill="none" d="
-      M-103 827c55-11 107-40 135-90c28-48 25-98 4-148
-      M-9 920c72-40 129-104 147-186c17-78-6-149-54-211
-      M36 589l48-66"/>
-  </g>
-  <use href="#b" transform="rotate(120)"/>
-  <use href="#b" transform="rotate(240)"/>
-  <!-- white arms -->
-  <path id="c" fill="#fff" d="
-    M72 95C-81 85-272-100-349-224c-91-145-118-311-28-464c64-109 188-175 313-128C33-779 78-686 36-589
-    l48 66c101-128 68-288-64-379c-160-112-359-56-487 76c-168 173-177 435-90 648C-454 73-233 247 16 340
-    c15-40 28-81 37-123c9-40 16-81 19-122z"/>
-  <use href="#c" transform="rotate(120)"/>
-  <use href="#c" transform="rotate(240)"/>
-  <!-- black arms: loop -->
-  <g id="d">
-    <path fill="#fff" stroke="none" d="
-      M-323 184c-103 143-149 312-69 477c58 117 175 198 308 161
-      L16 905c-175 118-392 40-514-115c-154-194-138-466-29-677
-      z"/>
-    <path fill="none" d="
-      M-323 184c-103 143-149 312-69 477c58 117 175 198 308 161
-      M-527 113c-111 215-126 494 37 688c124 148 335 219 506 104"/>
-  </g>
-  <use href="#d" transform="rotate(120)"/>
-  <use href="#d" transform="rotate(240)"/>
-  <!-- white bells -->
-  <circle id="e" cy="-512" r="85" fill="#fff"/>
-  <use href="#e" transform="rotate(120)"/>
-  <use href="#e" transform="rotate(240)"/>
-  <!-- black bells -->
-  <circle id="f" cy="512" r="85" fill="#fff"/>
-  <use href="#f" transform="rotate(120)"/>
-  <use href="#f" transform="rotate(240)"/>
+  <circle r="2048"/>
+  <!-- three bands: flipped halves under, then halves over -->
+  <use href="#halves" transform="scale(1 -1)"/>
+  <use href="#halves"/>
+  <!-- flipped loops again, over -->
+  <use href="#loops" transform="scale(1 -1)"/>
+  <!-- balls on top -->
+  <use href="#balls"/>
+  <use href="#balls" transform="scale(1 -1)"/>
 </svg>

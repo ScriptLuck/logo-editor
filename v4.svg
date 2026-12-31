@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1024 -1024 2048 2048"
-  fill="#fff" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  fill="#fff" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
   <defs>
     <!-- half of one band: inner edge, outer edge; flipped copy is the other half -->
     <path id="half" d="
-      M79 0C79 263-119 492-372 507C-508 515-654 446-669 324C-676 267-648 211-594 200
-      L-599 128C-704 129-777 227-776 336C-774 542-558 679-340 677C15 674 311 361 311 0"/>
+      M76 0C76 52 69 100 57 150C-15 450-173 735-477 659C-605 627-702 512-671 390C-651 311-578 257-500 277
+      L-474 195C-615 146-755 244-788 390C-838 611-651 808-414 835C35 886 307 428 307 0"/>
     <g id="halves">
       <use href="#half"/>
       <use href="#half" transform="rotate(120)"/>
@@ -12,7 +12,7 @@
     </g>
     <!-- only the loop, where it goes over -->
     <clipPath id="cut">
-      <path d="M-1024 430H1024V1024H-1024z"/>
+      <path d="M-1024 450H1024V1024H-1024z"/>
     </clipPath>
     <g id="loops">
       <use href="#half" clip-path="url(#cut)"/>
@@ -21,7 +21,7 @@
     </g>
     <!-- three balls -->
     <g id="balls">
-      <circle id="ball" cx="-553" cy="170" r="85"/>
+      <circle id="ball" cx="-435" cy="260" r="85"/>
       <use href="#ball" transform="rotate(120)"/>
       <use href="#ball" transform="rotate(240)"/>
     </g>
