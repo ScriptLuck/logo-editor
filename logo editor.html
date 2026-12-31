@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logo editor</title>
+<style>
+:root{color-scheme:light dark;--desk:light-dark(#dedfe1,#1d1e20);--panel:light-dark(#f7f7f8,#292a2d);--card:light-dark(#fff,#36383c);--ink:light-dark(#1c1d1f,#eeeef0);--dim:light-dark(#5d6066,#a9acb3);--rule:light-dark(#cfd1d5,#46494f);--mark:light-dark(#c8102e,#ff7587)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:14px/1.35 system-ui,'Segoe UI',sans-serif}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:calc(100vh - 46px)}
+main{display:flex;flex-direction:column;gap:10px;padding:12px 16px;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sp{flex:1}
+button,input[type=number]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--rule);border-radius:6px}
+button{padding:6px 11px;cursor:pointer}
+button:hover:enabled{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button.main,button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--mark);outline-offset:1px}
+input[type=range]{width:100%;margin:0;accent-color:var(--ink);height:22px}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+.power{display:flex;align-items:center;gap:7px;color:var(--dim)}.power input[type=range]{width:96px}.power b{color:var(--ink);width:1.3em;font-variant-numeric:tabular-nums}
+#view{flex:1;min-height:0;display:grid;place-items:center;container-type:size;touch-action:none;overflow:hidden}
+#stage{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;background:repeating-conic-gradient(#c9ccd1 0 25%,#e6e8eb 0 50%) 0 0/24px 24px;transform-origin:0 0}
+#stage>*,#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pic svg{overflow:hidden}#hit{opacity:0}#hit [data-part]{cursor:pointer}#over{pointer-events:none}
+#over .dot{pointer-events:auto;cursor:grab}
+#note{min-height:1.35em;color:var(--mark)}
+#kept{display:flex;gap:8px;overflow-x:auto;flex:none}#kept:empty{display:none}
+.keep{position:relative;flex:none}.keep img{display:block;width:70px;height:70px;border-radius:5px}.keep .open{padding:0;overflow:hidden}.keep .drop{position:absolute;top:2px;right:2px;padding:0 6px;font-size:12px}
+aside{background:var(--panel);border-left:1px solid var(--rule);overflow-y:auto;overscroll-behavior:contain;padding:0 16px 40px;scrollbar-gutter:stable}
+details{border-bottom:1px solid var(--rule)}
+summary{display:flex;align-items:center;gap:8px;padding:12px 0;cursor:pointer;font-weight:650;font-size:15px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'';width:7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 3px}
+details[open]>summary::before{transform:rotate(45deg)}
+summary i{font-style:normal;font-weight:500;font-size:12.5px;color:var(--mark);margin-left:auto}
+.body{padding-bottom:14px}
+.row{display:grid;grid-template-columns:142px minmax(0,1fr) 66px 26px;gap:9px;align-items:center;padding:4px 0}
+.row small,.hint{display:block;color:var(--dim);font-size:12px;line-height:1.25}
+input[type=number]{width:100%;padding:4px 5px;font-variant-numeric:tabular-nums}
+.track{position:relative}.track::after{content:'';position:absolute;bottom:-3px;left:calc(8px + (100% - 16px)*var(--at));width:2px;height:5px;background:var(--dim);margin-left:-1px}
+.back{padding:0;width:26px;height:26px;visibility:hidden;color:var(--mark)}.changed>.back{visibility:visible}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 0}.chips>span{width:78px}.chips button{padding:4px 10px}
+.part{display:inline-flex;align-items:center;gap:6px;padding:4px 7px!important}.part b{width:16px;height:16px;border-radius:3px;border:1px solid var(--dim)}
+#paint{margin-top:10px;padding:12px;background:var(--card);border:1px solid var(--rule);border-radius:8px;display:grid;gap:10px}
+#paint button{background:var(--panel)}#paint button[aria-pressed=true]{background:var(--ink)}
+.shade{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.shade input[type=range]{flex:1;min-width:200px}.shade input[type=number]{width:62px;flex:none}.check{display:flex;gap:8px;align-items:center;padding:6px 0}.sub{font-weight:650;padding-top:10px}
+#stops{position:relative;height:30px;border:1px solid var(--rule);border-radius:6px;margin:0 9px 22px;cursor:copy;touch-action:none}
+#stops button{position:absolute;top:22px;width:18px;height:22px;margin-left:-9px;padding:0;border:2px solid var(--dim);border-radius:4px;cursor:ew-resize;touch-action:none}
+#stops button[aria-pressed=true]{border-color:var(--mark);z-index:1}
+.line{display:grid;grid-template-columns:70px minmax(0,1fr) 62px;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.idea{padding:0;overflow:hidden;font-size:11px;line-height:1.2;display:flex;flex-direction:column;text-align:center}.idea img{width:100%;aspect-ratio:1;display:block}.idea span{padding:4px 2px;margin:auto}
+#code{background:var(--panel);border-top:1px solid var(--rule);padding:0 16px 40px}
+#code header{display:flex;align-items:center;gap:14px;height:46px}#code h2{font-size:15px;margin:0}#code header span{color:var(--dim)}
+pre{margin:0;font:13px/1.6 ui-monospace,'JetBrains Mono',Consolas,monospace;overflow-x:auto}
+pre div{padding:0 8px;white-space:pre}pre .c{color:var(--dim)}pre .new{background:light-dark(#fde7ea,#4b2830)}
+@media(max-width:960px){#app{display:block;height:auto}main{position:sticky;top:0;z-index:3;height:60vh;background:var(--desk);padding:8px}aside{overflow:visible;border:0;padding:0 12px 20px}}
+@media(max-width:520px){main{height:72vh}.row{grid-template-columns:112px minmax(0,1fr) 58px 26px;gap:6px}main .bar{flex-wrap:nowrap;overflow-x:auto;flex:none}main .bar>*{flex:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main>
+    <div class="bar">
+      <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Shift+Z">Redo</button>
+      <button id="reset" title="Back to v4">Start again</button>
+      <button id="shuffle">Shuffle</button>
+      <label class="power" title="1: one small change. 10: everything random.">Shuffle power <input id="power" type="range" min="1" max="10" value="3"><b id="powerText">3</b></label>
+      <button id="keep" title="Remembers this version below the picture">Keep</button>
+      <span class="sp"></span>
+      <button id="open" title="An SVG from this editor">Open</button>
+      <button id="png" title="2048 × 2048 picture">Save PNG</button>
+      <button id="save" class="main">Save SVG</button>
+      <input id="file" type="file" accept=".svg" hidden>
+    </div>
+    <div id="view"><div id="stage"><div id="pic"></div><img id="ghost" alt="" hidden><div id="hit"></div><svg id="over" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
+    <div class="bar">
+      <button id="dots" aria-pressed="true" title="Drag a red dot: all six halves follow">Drag dots</button>
+      <button id="trace" aria-pressed="false" title="Red outline of the start version">Start outline</button>
+      <button id="hold" title="Shows the start version while you press">Hold to compare</button>
+      <button id="zoom" hidden>Reset view</button>
+      <span id="note" role="status"></span>
+    </div>
+    <div id="kept"></div>
+  </main>
+  <aside id="panel"></aside>
+</div>
+<section id="code"><header><h2>SVG code</h2><span id="size"></span><button id="copy">Copy code</button></header><pre id="text"></pre></section>
+<script>
+'use strict'
+// The logo is one band, used three times, or in v1 and v2 one arm, used three times. Of a band only
+// one half is described, the other half is its mirror image. It starts in the middle of the logo (y = 0)
+// and curls until it meets the ray where its ball sits. The balls are one ball, turned to every place.
+const RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = x => structuredClone(x)
+const SAMPLES = 400
+// The shapes the sliders start from. bend and wide: how much it curves and how wide it is, from u = lo to 1,
+// where u = 1 is about at the ball. inner, outer (and side: the edge of the black part in v1) are the exact edges
+// as curves, cuts says at which u each curve ends. tail: the part before y = 0. Sliders bend the first two
+// tables, the exact edges correct the result, so without changes a shape is exactly like its file.
+const BASES = {
+  v4: {
+    lo: 0, a0: 90, mid: 76, long: 1992, back: 4, end: .9771, turned: 325, cross: 1,
+    bend: [1.453, 1.292, .973, .728, .693, .947, 1.376, 1.743, 1.945, 2.04, 2.085, 2.113, 2.161, 2.276, 2.492, 2.768, 3.043, 3.319, 3.629, 3.991, 4.408, 4.871, 5.35, 5.816, 6.238],
+    wide: [115.1, 115.7, 116.8, 117.8, 118.2, 117.2, 114.4, 110.4, 105.6, 100.5, 95.6, 91.1, 87, 83.1, 79.2, 75.3, 71.4, 67.4, 63.4, 59.4, 55.5, 51.7, 48.1, 44.6, 41.3],
+  inner: [[[76, 0], [76, 52], [69, 100], [57, 150]], [[57, 150], [-15, 450], [-173, 735], [-477, 659]], [[-477, 659], [-605, 627], [-702, 512], [-671, 390]], [[-671, 390], [-651, 311], [-578, 257], [-500, 277]]],
+  outer: [[[307, 0], [307, 428], [35, 886], [-414, 835]], [[-414, 835], [-651, 808], [-838, 611], [-788, 390]], [[-788, 390], [-755, 244], [-615, 146], [-474, 195]]],
+    cuts: {inner: [0, .0887, .5866, .824, .9771], outer: [0, .5393, .8097, .9771]}},
+  v2: {
+    lo: -0.14, a0: 87.81, mid: 72.7, long: 2018, back: -29.4, end: 0.9752, turned: 325, cross: 1,
+    bend: [1.522, 1.613, 1.646, 1.441, 1.191, 1.103, 1.12, 1.162, 1.224, 1.318, 1.436, 1.581, 1.747, 1.92, 2.055, 2.129, 2.233, 2.416, 2.657, 2.996, 3.3, 3.443, 3.569, 4.013, 4.769, 5.137, 4.52, 3.33, 2.118],
+    wide: [162.2, 135.7, 121.6, 116.5, 114.8, 114, 113.1, 111.5, 109.2, 106, 102.1, 97.9, 93.7, 90, 87, 84.4, 81.5, 77.5, 73.2, 70, 67.5, 64.4, 60.4, 55.7, 51.2, 47, 42.2, 36.5, 30.6],
+    inner: [[[72, 0], [88, 219], [-25, 610], [-332, 664]], [[-332, 664], [-728, 733], [-796, 232], [-471, 263]]],
+    outer: [[[304, 0], [313, 587], [-157, 937], [-527, 804]], [[-527, 804], [-947, 653], [-828, 104], [-458, 196]]],
+    tail: {inner: [-0.0705, [[47, -109], [60, -83], [69, -45], [72, 0]]], outer: [-0.0745, [[286, -182], [297, -119], [303, -59], [304, 0]]]},
+    cuts: {inner: [-0.0025, 0.4885, 0.9752], outer: [0.002, 0.5805, 0.9752]}},
+  v1: {
+    lo: -0.17, a0: 75.36, mid: 70.4, long: 1593, back: 9.6, end: 0.9625, turned: 200, cross: -1, side: 50,
+    bend: [1.127, 1.462, 1.789, 1.971, 1.859, 1.622, 1.483, 1.406, 1.426, 1.654, 2.012, 2.195, 2.259, 2.493, 2.711, 2.443, 2.052, 2.599, 4.287, 3.4, 1],
+    wide: [168, 162.9, 157.7, 152.5, 146.9, 141.3, 136.4, 131.2, 125.8, 120.5, 115.5, 110.1, 104.6, 99.1, 93.7, 87.8, 82.1, 76.1, 68.6, 59, 54.1],
+    share: [0.5, 0.5, 0.501, 0.501, 0.5, 0.5, 0.501, 0.501, 0.5, 0.5, 0.5, 0.5, 0.5, 0.501, 0.499, 0.499, 0.5, 0.501, 0.498, 0.518, 0.518],
+    inner: [[[59, 0], [81, 45], [93, 92], [96, 145]], [[96, 145], [100, 229], [77, 320], [41, 395]], [[41, 395], [4, 473], [-50, 544], [-126, 587]], [[-126, 587], [-204, 630], [-291, 642], [-376, 613]], [[-376, 613], [-460, 584], [-587, 495], [-569, 404]]],
+    outer: [[[378, 0], [391, 84], [387, 171], [367, 262]], [[367, 262], [333, 422], [238, 586], [112, 692]], [[112, 692], [-18, 801], [-200, 851], [-365, 804]], [[-365, 804], [-526, 758], [-728, 588], [-682, 403]]],
+    part: [[[223, 0], [231, 30], [236, 61], [239, 93]], [[239, 93], [245, 184], [228, 277], [196, 362]], [[196, 362], [164, 446], [113, 530], [49, 593]], [[49, 593], [-17, 658], [-99, 703], [-191, 719]], [[-191, 719], [-286, 735], [-372, 718], [-455, 670]], [[-455, 670], [-546, 618], [-650, 518], [-625, 403]]],
+    tail: {inner: [-0.129, [[1, -91], [24, -62], [44, -32], [59, 0]]], outer: [-0.101, [[299, -231], [340, -155], [366, -78], [378, 0]]], part: [-0.1135, [[150, -164], [183, -112], [208, -58], [223, 0]]]},
+    cuts: {inner: [-0.0375, 0.095, 0.298, 0.505, 0.718, 0.9625], outer: [0.019, 0.1505, 0.4175, 0.674, 0.9625], part: [0, 0.059, 0.232, 0.4045, 0.577, 0.75, 0.9625]}}
+}
+// v2 and v3 are the same shape, once as arms and once as bands
+const baseOf = P => BASES[P.base]
+
+// key, name, hint, from, to, step, group
+const SLIDERS = [
+  ['size', 'Bands apart', 'compact or open, same thickness', -13, 18, 1, 'shape'],
+  ['arm', 'Arm length', 'from the middle to the loop', -9, 23, 1, 'shape'],
+  ['loop', 'Loop size', '', -10, 27, 1, 'shape'],
+  ['curl', 'Curl', 'how far the ends curl in', -18, 35, 1, 'shape'],
+  ['oval', 'Loop shape', 'left: taller, right: wider', -25, 9, 1, 'shape'],
+  ['width', 'Thickness', '', -40, 15, 1, 'shape'],
+  ['ends', 'Thickness at the ends', '', -50, 60, 1, 'shape'],
+  ['bulge', 'Thickness in the middle', '', -30, 30, 1, 'shape'],
+  ['turn', 'Turn', 'the whole logo, in degrees', -180, 180, .1, 'shape'],
+  ['mid', 'Middle size', '', -40, 35, 1, 'shape'],
+  ['round', 'Middle roundness', '', -40, 60, 1, 'shape'],
+  ['ball', 'Ball size', '', 40, 140, 1, 'ball'],
+  ['slide', 'Ball position', 'nearer or further from the middle', -70, 70, 1, 'ball'],
+  ['ballLine', 'Ball line', '0 = same as the other lines', 0, 70, 1, 'ball'],
+  ['ballGap', 'Gap around balls', '', 0, 40, 1, 'ball'],
+  ['line', 'Line width', '', 2, 64, 1, 'line'],
+  ['innerLine', 'Inner edge', '0 = same as the other lines', 0, 70, 1, 'line'],
+  ['outerLine', 'Outer edge', '0 = same as the other lines', 0, 70, 1, 'line'],
+  ['gap', 'Gaps at crossings', '', 0, 40, 1, 'line'],
+  ['stripe', 'Stripe in the middle', 'width of the stripe', 0, 60, 1, 'line'],
+  ['double', 'Second outline', 'distance from the edge', 0, 60, 1, 'line'],
+  ['ring', 'Ring around', 'line width of the ring', 0, 90, 1, 'line'],
+  ['ringGap', 'Ring distance', '', 10, 160, 1, 'line'],
+  ['deep', 'Depth', 'bands and balls become solid', 0, 90, 1, '3d'],
+  ['deepAngle', 'Depth direction', '0 = right, 90 = down', 0, 355, 5, '3d'],
+  ['tube', 'Round bands', 'darker towards the edges, %', 0, 100, 1, '3d'],
+  ['gloss', 'Gloss', 'light line, for dark bands', 0, 100, 1, '3d'],
+  ['orb', 'Round balls', '%', 0, 100, 1, '3d'],
+  ['side', 'Side face', 'cut edge, % of the thickness', 0, 60, 1, '3d'],
+  ['cast', 'Shadow', '% black', 0, 100, 1, 'shadow'],
+  ['castFar', 'Shadow distance', '', 5, 90, 1, 'shadow'],
+  ['castSoft', 'Shadow softness', '0 = sharp edge', 0, 50, 1, 'shadow'],
+  ['castAngle', 'Shadow direction', '0 = right, 90 = down', 0, 355, 5, 'shadow'],
+  ['shadow', 'Darker crossings', '% black, same on all sides', 0, 80, 1, 'shadow'],
+  ['shadowWide', 'Width at crossings', '', 10, 90, 1, 'shadow']]
+const CHOICES = {
+  // see BASES
+  base: [['v4', 'v4'], ['v2', 'v2 and v3'], ['v1', 'v1']],
+  // whole bands, or only one half of each: three arms like in v2.svg
+  build: [['bands', 'Bands'], ['arms', 'Arms']],
+  way: [['left', 'Left'], ['right', 'Right']],
+  sideAt: [['inner', 'Inner edge'], ['outer', 'Outer edge'], ['both', 'Both edges']],
+  // where shadows fall: the first three keep the symmetry, 'one' is a single light from one side
+  castWay: [['out', 'Outwards'], ['in', 'Inwards'], ['turn', 'Turning'], ['one', 'One side']],
+  // where 3D is used: part of the arm, part of the ball
+  zone: [['all', 'Whole arm'], ['middle', 'Middle'], ['loops', 'Loops'], ['ends', 'Ends']],
+  ballPart: [['all', 'Whole ball'], ['outer', 'Outer half'], ['inner', 'Inner half']],
+  deepWay: [['in', 'Inwards'], ['out', 'Outwards'], ['turn', 'Turning'], ['one', 'One side']]}
+const flat = v => ({t: 'flat', v})
+const START = {
+  base: 'v4', build: 'bands', way: 'left', turn: 0,
+  size: 0, arm: 0, loop: 0, curl: 0, oval: 0, width: 0, ends: 0, bulge: 0, mid: 0, round: 0,
+  ball: 85, slide: 0, ballLine: 0, ballGap: 0,
+  line: 16, innerLine: 0, outerLine: 0, gap: 0, stripe: 0, double: 0, side: 0, sideAt: 'inner', shadow: 0, shadowWide: 40, cast: 0, castFar: 40, castSoft: 10, castAngle: 45, castWay: 'out', deep: 0, deepAngle: 45, deepWay: 'in', tube: 0, gloss: 0, orb: 0, zone: 'all', ballPart: 'all', arms3d: [1, 1, 1, 1, 1, 1], balls3d: [1, 1, 1, 1, 1, 1], ring: 0, ringGap: 60,
+  // bands: one paint for a whole band, or two: arm and rest (see C.split); balls clockwise from the top
+  bands: [[flat(0)], [flat(0)], [flat(0)]], balls: Array.from({length: 6}, () => flat(0)),
+  // outline of each arm and rest (1 arm, 1 rest, 2 arm ...) and of each ball: 0 = the same as lines, or its own paint
+  bandLines: [0, 0, 0, 0, 0, 0], ballLines: [0, 0, 0, 0, 0, 0],
+  lines: flat(100), paper: flat(0), ringInk: flat(100), sideInk: flat(60)}
+
+// ---- small maths ----
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1]]
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1], size = a => Math.hypot(a[0], a[1]), unit = a => { const l = size(a) || 1; return [a[0] / l, a[1] / l] }
+const turn = (p, deg) => { const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD); return [c * p[0] - s * p[1], s * p[0] + c * p[1]] }
+const flip = p => [p[0], -p[1]], step = (u, a, b) => { const x = clamp((u - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) }
+function read(T, u) {  // smooth value from a table
+  const x = clamp(u, 0, 1) * (T.length - 1), i = Math.min(Math.floor(x), T.length - 2), t = x - i
+  const a = T[i - 1] ?? T[i + 1], b = T[i], c = T[i + 1], d = T[i + 2] ?? 2 * c - b
+  return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+}
+
+// ---- the band as many points: centre, inner edge, outer edge ----
+function model(P) {
+  const B = baseOf(P), n = Math.round(SAMPLES * 1.35), du = 1 / SAMPLES, k = x => 1 + x / 100, open = k(P.size), from = u => (u - B.lo) / (1 - B.lo)
+  const half = u => read(B.wide, from(u)) * k(P.width) * (1 + P.ends / 100 * step(u, .4, 1)) * (1 + P.bulge / 100 * Math.exp(-((u / .22) ** 2)))
+  const walk = (dir, n) => {  // from the middle to the ball, or back into the tail
+    let base = B.a0, a = B.a0, at = [B.mid * open + P.mid + half(0), 0]
+    const M = {u: [], c: [], a: [], w: [], bend: []}
+    for (let j = 0; j <= n; j++) {
+      const u = dir * j * du, scale = open * (1 + P.arm / 100 * (1 - step(u, .3, .55)) + P.loop / 100 * step(u, .35, .6))
+      const s = u * B.long, extra = P.round / 100 * (Math.exp(-((s / 150) ** 2)) - .5 * Math.exp(-(((s - 330) / 150) ** 2))) * 2.4
+      const straight = u > 1 ? Math.max(.12, 1 - (u - 1) * 9) : 1  // past the ball the end runs on nearly straight
+      const b = read(B.bend, from(u)) * straight, turnBy = (b * (1 + P.curl / 100 * step(u, .55, .85)) * (1 + P.oval / 100 * Math.cos(2 * base * RAD)) + extra) * du * B.long / 1000 / RAD
+      M.u.push(u); M.c.push(at); M.a.push(a); M.w.push(half(u)); M.bend.push(turnBy * RAD / (du * B.long * scale))
+      at = add(at, [Math.cos((a + dir * turnBy / 2) * RAD), Math.sin((a + dir * turnBy / 2) * RAD)], dir * du * B.long * scale)
+      a += dir * turnBy; base += dir * b * du * B.long / 1000 / RAD
+    }
+    return M
+  }
+  const M = walk(1, n), T = B.tail && walk(-1, SAMPLES / 2)
+  const edge = (M, d) => M.c.map((c, j) => add(c, [Math.sin(M.a[j] * RAD), -Math.cos(M.a[j] * RAD)], d(M.w[j], M.u[j])))
+  // a band goes on as its mirror image, an arm with its tail (see pick)
+  const join = (E, t) => { if (T) { E.tail = t(); if (P.build === 'arms') E.back = E.tail } return E }
+  join(M.c, () => T.c); M.side = d => join(edge(M, d), () => edge(T, d)); M.inner = M.side(w => -w); M.outer = M.side(w => w)
+  // the black part of v1 takes a different share of the thickness at every place
+  if (B.share) M.part = M.side((w, u) => w - 2 * w * Math.min(1, P.side / B.side * read(B.share, from(u))))
+  // the ball: where the band crosses the ray at 150°, for v4 the second time
+  const f = p => B.cross * (.5 * p[0] + Math.sqrt(.75) * p[1])
+  for (let j = Math.round(SAMPLES * .7); j < n; j++) if (M.a[j] > B.turned && f(M.c[j]) < 0 && f(M.c[j + 1]) >= 0) {
+    const t = f(M.c[j]) / (f(M.c[j]) - f(M.c[j + 1])); M.ball = (j + t) * du; M.far = size(add(M.c[j], sub(M.c[j + 1], M.c[j]), t)); break
+  }
+  return M
+}
+const pick = (E, u) => { if (u < 0) return E.back ? pick(E.back, -u) : flip(pick(E, -u)); const x = clamp(u * SAMPLES, 0, E.length - 1.001), i = Math.floor(x); return add(E[i], sub(E[i + 1], E[i]), x - i) }
+const heading = (E, u) => unit(sub(pick(E, u + .003), pick(E, u < 0 || E.back ? u - .003 : Math.max(0, u - .003))))
+
+// one edge of an arm, or of the rest of the band (see C.split)
+const segment = (E, rest, split, n) => { const s = Math.round(split * SAMPLES); return rest ? E.slice(s, n) : [...E.slice(1, s).reverse().map(flip), ...E.slice(0, n)] }
+
+// ---- points to clean curves on whole numbers ----
+function fitCurve(Q, t0, t1) {
+  const A = Q[0], B = Q[Q.length - 1], T = [0]
+  for (let i = 1; i < Q.length; i++) T.push(T[i - 1] + size(sub(Q[i], Q[i - 1])))
+  const all = T[T.length - 1]; let h = [all / 3, all / 3]; T.forEach((t, i) => { T[i] = t / all })
+  const pt = (t, c1, c2) => { const m = 1 - t; return [0, 1].map(i => m ** 3 * A[i] + 3 * m * m * t * c1[i] + 3 * m * t * t * c2[i] + t ** 3 * B[i]) }
+  for (let r = 0; r < 14; r++) {
+    let aa = 0, ab = 0, bb = 0, ax = 0, bx = 0
+    Q.forEach((q, i) => {
+      const t = T[i], m = 1 - t, x = add([0, 0], t0, 3 * m * m * t), y = add([0, 0], t1, -3 * m * t * t), d = sub(q, pt(t, A, B))
+      aa += dot(x, x); ab += dot(x, y); bb += dot(y, y); ax += dot(x, d); bx += dot(y, d)
+    })
+    const D = aa * bb - ab * ab
+    if (Math.abs(D) > 1e-9) h = [clamp((ax * bb - bx * ab) / D, all * .08, all), clamp((bx * aa - ax * ab) / D, all * .08, all)]
+    const c1 = add(A, t0, h[0]), c2 = add(B, t1, -h[1])
+    for (let i = 1; i < T.length - 1; i++) {
+      const t = T[i], m = 1 - t, d = sub(pt(t, c1, c2), Q[i])
+      const v = [0, 1].map(k => 3 * m * m * (c1[k] - A[k]) + 6 * m * t * (c2[k] - c1[k]) + 3 * t * t * (B[k] - c2[k]))
+      const w = [0, 1].map(k => 6 * m * (c2[k] - 2 * c1[k] + A[k]) + 6 * t * (B[k] - 2 * c2[k] + c1[k])), e = dot(v, v) + dot(d, w)
+      if (e > 1e-9) T[i] = clamp(t - dot(d, v) / e, 0, 1)
+    }
+  }
+  return [A, add(A, t0, h[0]), add(B, t1, -h[1]), B]
+}
+function fitEdge(E, cuts) {
+  return cuts.slice(1).map((b, i) => {
+    const a = cuts[i], n = 26, Q = Array.from({length: n + 1}, (_, j) => pick(E, a + (b - a) * j / n))
+    return fitCurve(Q, a || E.tail ? heading(E, a) : [0, 1], b || E.tail ? heading(E, b) : [0, 1])
+  })
+}
+const kink = (P, a, b) => { const x = sub(P, a), y = sub(b, P); return Math.abs(Math.atan2(x[0] * y[1] - x[1] * y[0], dot(x, y))) / RAD }
+function whole(S, free) {  // rounds, and keeps the joins smooth
+  S = S.map(c => c.map(p => [...p]))
+  for (let i = 0; i < S.length - 1; i++) {
+    const P = S[i][3], a = sub(P, S[i][2]), b = sub(S[i + 1][1], P), d = unit(add(unit(a), unit(b)))
+    if (kink(P, S[i][2], S[i + 1][1]) > .15) { S[i][2] = add(P, d, -size(a)); S[i + 1][1] = add(P, d, size(b)) }
+  }
+  S = S.map(c => c.map(p => p.map(x => Math.round(x) || 0))); if (!free) S[0][1][0] = S[0][0][0]
+  for (let i = 0; i < S.length - 1; i++) {
+    const P = S[i][3], a = S[i][2], b = S[i + 1][1]; if (kink(P, a, b) < .15) continue
+    let best = [1e9]
+    for (let n = 0; n < 81; n++) {
+      const d = [n % 3, Math.floor(n / 3) % 3, Math.floor(n / 9) % 3, Math.floor(n / 27)].map(x => x - 1), a2 = add(a, d), b2 = add(b, [d[2], d[3]])
+      const e = kink(P, a2, b2) + .02 * d.reduce((s, x) => s + Math.abs(x), 0); if (e < best[0]) best = [e, a2, b2]
+    }
+    S[i][2] = best[1]; S[i + 1][1] = best[2]
+  }
+  return S
+}
+const withTail = E => E.tail ? Object.assign([...E], {tail: E.tail, back: E.tail}) : E
+const scaled = (P, k, M, end) => { const B = baseOf(P), f = Math.min(end, M.ball - .024) / B.end; return B.cuts[k].map(c => c < 0 ? c : c * f) }
+const OFF = {}  // difference between the exact edges and the fitted start shape, so that the start is exactly right
+function edges(M, end, P) {
+  const B = baseOf(P), K = ['inner', 'outer', ...(M.part ? ['part'] : [])]
+  const go = (M, end) => Object.fromEntries(K.map(k => [k, fitEdge(withTail(M[k]), scaled(P, k, M, end).concat(end > M.ball - .02 ? end : []))])), tails = M => B.tail && Object.fromEntries(K.map(k => [k, fitEdge(withTail(M[k]), [B.tail[k][0], B.cuts[k][0]])[0]]))
+  if (!OFF[P.base]) {
+    const S = model({...START, base: P.base, build: P.build, side: B.side ?? 0}), F = go(S, S.ball - .024), T = tails(S), minus = (F, V) => V.map((p, j) => sub(p, F[j]))
+    OFF[P.base] = Object.fromEntries(K.map(k => [k, {main: F[k].map((c, i) => minus(c, B[k][i])), tail: T && minus(T[k], B.tail[k][1])}]))
+  }
+  const F = go(M, end), T = tails(M), O = OFF[P.base]; F.tail = {}
+  for (const k of K) {
+    F[k] = whole(F[k].map((c, i) => { const o = O[k].main[i], l = O[k].main.at(-1)[3]; return c.map((p, j) => add(p, o ? o[j] : j < 2 ? l : [0, 0])) }), !!T)
+    if (T) { F[k][0][0][1] = 0; F.tail[k] = T[k].map((p, j) => add(p, O[k].tail[j]).map(x => Math.round(x) || 0)); F.tail[k][3] = F[k][0][0] }
+  }
+  return F
+}
+
+// ---- crossings: where the lower part of a band can be drawn again on top ----
+function meet(A, B) {
+  const out = []
+  for (let i = 1; i < A.length; i++) for (let j = 1; j < B.length; j++) {
+    const p = A[i - 1][1], r = sub(A[i][1], p), q = B[j - 1][1], s = sub(B[j][1], q), D = r[0] * s[1] - r[1] * s[0]; if (!D) continue
+    const d = sub(q, p), t = (d[0] * s[1] - d[1] * s[0]) / D, v = (d[0] * r[1] - d[1] * r[0]) / D
+    if (t >= 0 && t < 1 && v >= 0 && v < 1) out.push({p: add(p, r, t), u: A[i - 1][0] + t * (A[i][0] - A[i - 1][0]), v: B[j - 1][0] + v * (B[j][0] - B[j - 1][0])})
+  }
+  return out
+}
+function crossings(M, end, P) {
+  const line = (E, to = end, f = p => p) => { const L = []; for (let u = 0; u < to; u += .0125) L.push([u, f(pick(E, u))]); L.push([to, f(pick(E, to))]); return L }
+  const mine = [line(M.inner), line(M.outer)], far = (r, f = flip) => [M.inner, M.outer].map(E => line(E, end, p => turn(f(p), r)))
+  const all = (A, B) => A.flatMap(a => B.flatMap(b => meet(a, b)))
+  const next = far(120), prev = far(240), under = all(mine, next), top = all(mine, prev), tip = .8 * end
+  const over = top.filter(x => x.u < tip), arms = over.filter(x => x.v < tip)
+  const low = Math.max(...under.map(x => x.p[1])), tips = [M.inner, M.outer].map(E => turn(flip(pick(E, end)), 240)[1] - P.line / 2), high = Math.min(...over.map(x => x.p[1]), ...tips), thick = Math.max(P.line, P.innerLine, P.outerLine) + 2 * P.gap
+  const self = all(mine, far(0)).filter(x => x.u > .03).length + all(mine, far(120, p => p)).length
+  const C = {cut: Math.round((low + high) / 2), prev, why: ''}
+  if (under.length !== 4 || arms.length !== 4) C.why = `the bands no longer cross like in v4`, C.counts = [under.length, arms.length, over.length, top.length]
+  else if (self) C.why = 'the ends run into each other'
+  else if (high - low < thick + 8) C.why = 'the crossings are too close together'
+  // the thin opening beside each loop, where the order of the bands changes: how wide it is
+  const at = L => { const X = []; for (let i = 1; i < L.length; i++) { const [a, b] = [L[i - 1][1], L[i][1]]; if ((a[1] < C.cut) !== (b[1] < C.cut)) X.push(a[0] + (b[0] - a[0]) * (C.cut - a[1]) / (b[1] - a[1])) } return X }
+  const own = [...at(mine[0]), ...at(mine[1])], rest = [far(0), next, prev, far(120, p => p), far(240, p => p)].flat().flatMap(at)
+  C.open = Math.min(...own.map(x => Math.min(...rest.map(y => Math.abs(x - y)))))
+  // colours: the arm goes on past the middle until it is hidden under the next arm, there the rest of the band starts
+  C.split = meet(line(M.c, .45), line(M.c, .45, p => turn(flip(p), 120)))[0]?.u ?? 0
+  return C
+}
+function inside(p, L) { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) if ((L[i][1] > p[1]) !== (L[j][1] > p[1]) && p[0] < (L[j][0] - L[i][0]) * (p[1] - L[i][1]) / (L[j][1] - L[i][1]) + L[i][0]) c = !c; return c }
+
+// ---- arms: one half of each band, plus a short start that hides under the next arm ----
+const armBand = (P, i) => P.way === 'right' ? (3 - i) % 3 : i, armBall = (P, j) => P.way === 'right' ? (9 - j) % 6 : j
+// Arms to the right are drawn as arms to the left and then mirrored, a turned logo is drawn straight and then turned.
+// Everything that keeps its direction on the screen has to be turned and mirrored back here.
+function settle(P) {
+  const n = copy(P), arms = P.build === 'arms', right = arms && P.way === 'right', h = right ? 1 : 0, back = a => { const x = +(a - P.turn).toFixed(1); return right ? -x : x }
+  const aim = p => p.t === 'line' ? {...p, a: p.turn ? (right ? -p.a : p.a) : back(p.a)} : p
+  n.bands = P.bands.map(b => b.map(aim)); n.balls = P.balls.map(aim); n.bandLines = P.bandLines.map(aim); n.ballLines = P.ballLines.map(aim)
+  for (const [way, a] of [['castWay', 'castAngle'], ['deepWay', 'deepAngle']]) if (P[way] === 'one') n[a] = back(P[a])
+  if (!arms) return n
+  const from = copy(n); n.bands = [0, 1, 2].map(i => { const b = from.bands[armBand(P, i)]; return [b[b.length > 1 ? h : 0]] })
+  n.arms3d = [0, 1, 2].flatMap(i => Array(2).fill(P.arms3d[2 * armBand(P, i) + h]))
+  n.bandLines = [0, 1, 2].flatMap(i => Array(2).fill(from.bandLines[2 * armBand(P, i) + h]))
+  for (const k of ['balls', 'balls3d', 'ballLines']) n[k] = from[k].map((_, j) => from[k][armBall(P, j)])
+  return n
+}
+function armStart(M, end, P) {  // where the arm may start: the place that lies deepest under the next arm
+  const line = (E, from, f = p => p) => { const L = []; for (let u = from; u < end; u += .0125) L.push([u, f(pick(E, u))]); L.push([end, f(pick(E, end))]); return L }
+  const over = [M.inner, M.outer].map(E => line(E, 0, p => turn(p, 240)).map(x => x[1])), around = [...over[0], ...over[1].slice().reverse()]
+  const near = p => Math.min(...over.flatMap(L => L.slice(1).map((b, i) => { const a = L[i], d = sub(b, a), t = clamp(dot(sub(p, a), d) / (dot(d, d) || 1), 0, 1); return size(sub(p, add(a, d, t))) })))
+  let best = [0, 0]
+  for (let u = .04; u < .45; u += .005) {
+    const a = pick(M.inner, -u), b = pick(M.outer, -u), Q = [0, .25, .5, .75, 1].map(k => add(a, sub(b, a), k))
+    if (Q.every(p => inside(p, around))) { const d = Math.min(...Q.map(near)); if (d > best[0]) best = [d, u] }
+  }
+  const thick = Math.max(P.line, P.innerLine, P.outerLine), C = {from: best[1], cut: 0, open: Infinity, prev: null, why: ''}
+  if (best[0] < thick + P.gap + 2) { C.why = 'the start of each arm no longer hides under the next one'; return C }
+  const mine = [M.inner, M.outer].map(E => line(E, -C.from)), next = mine.map(L => L.map(([u, p]) => [u, turn(p, 240)]))
+  const hit = (A, B) => A.flatMap(a => B.flatMap(b => meet(a, b)))
+  if (hit(mine, next).length !== 2) C.why = 'the arms run into each other'
+  else if (hit([mine[0]], [mine[1]]).length) C.why = 'the arms run into themselves'
+  return C
+}
+const lead = (E, from, S, at = 0) => {  // the hidden start of an edge, as one curve that joins S
+  if (from < .01 - at) return S
+  const [c] = fitEdge(E, [-from, at]), k = sub(S[0][0], c[3]), L = c.map(p => add(p, k).map(x => Math.round(x) || 0)); if (!E.tail) L[2][0] = L[3][0]; return [L, ...S]
+}
+
+// ---- colours: 0 white … 100 black, null see-through ----
+const ink = v => { if (v === null) return 'none'; const h = Math.round(255 * (1 - v / 100)).toString(16).padStart(2, '0'); return '#' + (h[0] === h[1] ? h[0].repeat(3) : h.repeat(3)) }
+const shade = (S, t) => { t *= 100; if (t <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (t <= S[i][0]) { const [a, x] = S[i - 1], [b, y] = S[i]; return b === a ? y : x + (y - x) * (t - a) / (b - a) } return S.at(-1)[1] }
+const plain = p => p.t === 'flat' ? p.v : p.stops[Math.floor(p.stops.length / 2)][1]
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+// ---- the SVG ----
+const cutAt = ([a, b, c, d], t, end) => { const m = (p, q) => add(p, sub(q, p), t), x = m(a, b), y = m(b, c), z = m(c, d), u = m(x, y), v = m(y, z), w = m(u, v); return end ? [w, v, z, d] : [a, x, u, w] }  // part of a curve
+const xy = (...P) => P.map(p => p.map(x => Math.round(x) || 0).join(' ')).join(' ').replace(/ -/g, '-')
+const curves = S => S.map(c => 'C' + xy(...c.slice(1))).join(''), back = S => S.slice().reverse().map(c => c.slice().reverse()), other = S => S.map(c => c.map(flip))
+const fullBand = S => { const b = back(other(S)); return 'M' + xy(b[0][0]) + curves(b) + '\n      ' + curves(S) }
+
+function build(P, opt = {}) {
+  const asked = P, arms = P.build === 'arms', right = arms && P.way === 'right'
+  if (!arms && P.base === 'v1') return {why: 'the v1 shape only works as arms'}
+  P = settle(P)
+  const M = model(P); if (!M.ball) return {why: 'the ends no longer reach the balls'}
+  const start = M.ball - .024, far = M.far - baseOf(P).back + P.slide, line = P.line, info = {M}
+  let end = start
+  const C = arms ? armStart(M, end, P) : crossings(M, start, P); if (C.why) return C
+  const tightest = Math.min(...M.bend.slice(0, Math.round(end * SAMPLES)).map((b, j) => 1 / Math.max(b, 1e-6) - M.w[j])); if (tightest < 14) return {why: 'the loops are too tight for this thickness'}
+  if (arms) {  // the end must hide completely under its ball
+    const spot = turn([0, -far], -120), hidden = u => [M.inner, M.outer].every(E => size(sub(pick(E, u), spot)) < P.ball - 4)
+    if (!hidden(end)) end = M.ball; if (!hidden(end)) return {why: 'the ends stick out from under the balls'}
+  } else {
+    const next = [...C.prev[0].map(x => x[1]), ...C.prev[1].map(x => x[1]).reverse()], spot = turn([0, -far], -120)
+    for (const E of [M.inner, M.outer]) { const p = pick(E, end); if (!inside(p, next) && size(sub(p, spot)) > P.ball - 4) return {why: 'the ends stick out from under the balls'} }
+  }
+
+  const F = edges(M, end, P), B0 = baseOf(P), cut0 = k => B0.tail ? B0.cuts[k][0] : 0
+  // an arm: its hidden start, the tail up to y = 0 and the rest
+  const armEdge = k => F.tail[k] ? lead(M[k], C.from, C.from > .01 - B0.tail[k][0] ? [F.tail[k], ...F[k]] : F[k], C.from > .01 - B0.tail[k][0] ? B0.tail[k][0] : cut0(k)) : lead(M[k], C.from, F[k])
+  const [I, O] = arms ? ['inner', 'outer'].map(armEdge) : [F.inner, F.outer], full = S => arms ? 'M' + xy(S[0][0]) + '\n      ' + curves(S) : run && S === I ? run.inner : run && S === O ? run.outer : fullBand(S)
+  // v3: the edges do not meet smoothly in the middle, both run on a bit. The arm lies on top, so its tail is the edge
+  // of the band up to the next arm, and the tail of the other side only shows beside it.
+  const mirrored = k => {  // the mirrored side of an edge, from the ball to the next arm, where the tails start
+    const [c, ...rest] = F[k], p = F.tail.inner[0], q = F.tail.outer[0], edge = x => 14 - p[1] - (x - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); let a = 0, b = 1; for (let i = 0; i < 20; i++) { const t = (a + b) / 2; const e = cutAt(c, t)[3]; if (e[1] < edge(e[0])) a = t; else b = t }
+    return back(other([cutAt(c, a, 1), ...rest]))
+  }
+  const run = !arms && B0.tail && Object.fromEntries(['inner', 'outer'].map(k => { const b = mirrored(k); return [k, `M${xy(b[0][0])}${curves(b)}L${xy(F.tail[k][0])}\n      ${curves([F.tail[k], ...F[k]])}`] }))
+  const comeBack = back(O), b1 = back(other(I)), lastI = I.at(-1)[3], lastO = O.at(-1)[3]
+  const armTail = k => curves(back([F.tail[k]]))
+  const shape = arms ? `M${xy(I[0][0])}${curves(I)}\n      L${xy(lastO)}${curves(comeBack)}z`
+    : run ? `${run.inner}\n      L${xy(lastO)}${curves(comeBack)}${armTail('outer')}\n      L${xy(mirrored('outer').at(-1)[3])}${curves(back(mirrored('outer')))}z`
+    : `M${xy(b1[0][0])}${curves(b1)}\n      ${curves(I)}\n      L${xy(lastO)}${curves(comeBack)}\n      ${curves(other(O))}z`
+  info.outline = shape
+
+  const defs = [], paints = new Map(), D = (...s) => defs.push(...s)
+  const gradient = (p, box, spin) => {  // box: middle and size of what gets painted, from: where a round one starts
+    const place = o => box.from && p.t === 'round' ? +((box.from + (box.r - box.from) * o / 100) / box.r * 100).toFixed(1) : Math.round(o)
+    const stops = p.stops.map(([o, v]) => `<stop offset="${place(o)}%" stop-color="${v === null ? '#fff' : ink(v)}"${v === null ? ' stop-opacity="0"' : ''}/>`).join('')
+    let head
+    if (p.t === 'round') head = ['radialGradient', `cx="${box.centre ? Math.round(box.c[0]) : 0}" cy="${box.centre ? Math.round(box.c[1]) : 0}" r="${Math.round(box.centre ? box.r : box.far)}"`]
+    else { const d = turn([1, 0], p.a - (p.turn ? 0 : spin)), r = box.reach(d); head = ['linearGradient', ((a, b) => `x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"`)(...[-r, r].map(k => add(box.c, d, k).map(x => Math.round(x) || 0)))] }
+    const body = `gradientUnits="userSpaceOnUse" ${head[1]}>${stops}</${head[0]}>`
+    if (!paints.has(body)) { paints.set(body, 'shade' + (paints.size + 1)); D(`<${head[0]} id="${paints.get(body)}" ${body}`) }
+    return `url(#${paints.get(body)})`
+  }
+  const boxOf = L => { const x = L.map(p => p[0]), y = L.map(p => p[1]), c = [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2]; return {c, far: Math.max(...L.map(size)), reach: d => Math.max(...L.map(p => Math.abs(dot(sub(p, c), d))))} }
+  const upTo = Math.round(end * SAMPLES), halfPts = [...M.inner.slice(0, upTo), ...M.outer.slice(0, upTo)].filter((_, i) => i % 8 === 0)
+  const boxes = arms ? [boxOf([...halfPts, pick(M.inner, -C.from), pick(M.outer, -C.from)])] : [boxOf([...halfPts, ...halfPts.map(flip)]), ...[0, 1].map(h => boxOf([M.inner, M.outer].flatMap(E => segment(E, h, C.split, upTo)).map(h ? flip : p => p)))], reach = boxes[0].far
+  const fillOf = (p, box, spin) => p.t === 'flat' ? ink(p.v) : gradient(p.t === 'along' ? {...p, t: 'line', a: 0} : p, box, spin)
+
+  D(arms ? '<!-- one arm: inner edge, then back along the outer edge -->' : '<!-- one whole band: inner edge, then outer edge -->'); D(`<path id="band" d="\n      ${shape}"/>`)
+  // which parts are 3D: ranges along the half
+  const range = {all: [0, end], middle: [0, .3], loops: [.38, Math.min(.8, end)], ends: [.76, end]}[P.zone], from = arms && !range[0] ? -C.from : range[0], some = i => [P.arms3d[2 * i], P.arms3d[2 * i + 1]]
+  const whole3d = P.zone === 'all' && P.arms3d.every(Boolean), dim = P.tube || P.gloss || P.side || P.deep, alike = [1, 2].every(i => same(some(0), some(i))), any3d = i => some(i).some(Boolean) && range[1] > range[0] + .02
+  const piece = (E, k, [a, b]) => (S => arms && !a ? lead(E, C.from, S) : S)(whole(fitEdge(E, [a, ...B0.cuts[k].slice(1, -1).filter(c => c > a + .05 && c < b - .05), b]), !!E.tail))
+  const partPath = i => {  // outline of the 3D part of a band
+    const A = piece(M.inner, 'inner', range), B = piece(M.outer, 'outer', range), a = range[0], turnIn = back(B), one = f => { const [p, q] = [A, turnIn].map(S => S.map(c => c.map(f))); return `M${xy(p[0][0])}${curves(p)}L${xy(q[0][0])}${curves(q)}z` }
+    if (arms) return one(p => p)
+    if (!a && some(i)[0] && some(i)[1]) { const m = back(other(A)); return `M${xy(m[0][0])}${curves(m)}${curves(A)}L${xy(turnIn[0][0])}${curves(turnIn)}${curves(other(B))}z` }
+    return [some(i)[0] && one(p => p), some(i)[1] && one(flip)].filter(Boolean).join('')
+  }
+  const wide = x => pick(M.w.map(w => [w, 0]), x)[0], band = (a, b, pad) => { const n = Math.max(8, Math.ceil((b - a) * 40)), L = [], R = []; for (let j = 0; j <= n; j++) { const u = a + (b - a) * j / n, h = heading(M.c, u), c = pick(M.c, u), w = wide(u) + pad; L.push(add(c, [h[1], -h[0]], -w)); R.push(add(c, [h[1], -h[0]], w)) } return [...L, ...R.reverse()] }
+  const zoneClip = i => {  // a bit wider than the band, only its ends matter
+    const L = band(from, range[1], 30), [a, b] = some(i), one = f => { const Q = L.map(f); return `<path d="M${xy(Q[0])}L${xy(...Q.slice(1))}z"/>` }
+    if (arms) return one(p => p)
+    return (a ? one(p => p) : '') + (b ? one(flip) : '') + (a && b && !range[0] ? '<path d="M0-9V9H400V-9z"/>' : '')
+  }
+  // lines and faces that belong to every band
+  const extra = [], look = [], offset = (d, k = 'inner') => { const E = M.side(w => d(w)), S = whole(fitEdge(E, scaled(P, k, M, arms ? end : start).map((c, i) => arms || i ? c : 0)), !!E.tail); return arms ? lead(E, C.from, S, cut0(k)) : S }
+  const faces = []
+  const tone = v => ink(v === null ? 0 : v)
+  if (P.tube) for (const E of [I, O]) look.push(`<path fill="none" stroke="#000" stroke-width="${Math.round(M.w[0] * .62)}" stroke-opacity="${P.tube}%" filter="url(#round)" clip-path="url(#inside)" d="${full(E).replace('\n      ', '\n        ')}"/>`)
+  if (P.gloss) look.push(`<path fill="none" stroke="#fff" stroke-width="${Math.round(M.w[0] * .3)}" stroke-opacity="${P.gloss}%" filter="url(#round)" clip-path="url(#inside)" d="${full(offset(w => -.15 * w)).replace('\n      ', '\n        ')}"/>`)
+  if (P.side) for (const inn of {inner: [true], outer: [false], both: [true, false]}[P.sideAt]) {
+    const k = P.side / 100, S = F.part && !inn ? (arms ? armEdge('part') : F.part) : offset(w => inn ? -w + 2 * w * k : w - 2 * w * k), edge = inn ? I : O, e = S.at(-1)[3], b = back(other(edge)), v = plain(P.sideInk)
+    if (arms) { look.push(`<path fill="${tone(P.sideAt === 'both' && !inn ? v * .4 : v)}" d="\n        M${xy(edge[0][0])}${curves(edge)}\n        L${xy(e)}${curves(back(S))}z"/>`); continue }
+    look.push(`<path fill="${tone(P.sideAt === 'both' && !inn ? v * .4 : v)}" d="\n        M${xy(b[0][0])}${curves(b)}${curves(edge)}\n        L${xy(e)}${curves(back(S))}${curves(other(S))}z"/>`)
+  }
+  if (P.side) faces.push(...look.slice(-(P.sideAt === 'both' ? 2 : 1)).map(p => p.replace(/fill="[^"]*"/, 'fill="none"')))
+  if (P.stripe) extra.push(`<path fill="none" stroke-width="${P.stripe}" d="${full(offset(() => 0)).replace('\n      ', '\n        ')}"/>`)
+  if (P.double) for (const s of [-1, 1]) extra.push(`<path fill="none" d="${full(offset(w => s * Math.max(w - P.double, 3))).replace('\n      ', '\n        ')}"/>`)
+  if (P.innerLine) extra.push(`<path fill="none" stroke-width="${P.innerLine}" d="${full(I).replace('\n      ', '\n        ')}"/>`)
+  if (P.outerLine) extra.push(`<path fill="none" stroke-width="${P.outerLine}" d="${full(O).replace('\n      ', '\n        ')}"/>`)
+
+  // shades that follow the band: pieces across it
+  const at = (t, wider = 0) => {
+    const [a, b] = [M.inner, M.outer].map(E => pick(E, (1 - 2 * t) * end)); if (!wider) return [a, b]
+    const d = unit(sub(a, b)), w = wider + (run && Math.abs(1 - 2 * t) < .2 ? 26 : 0); return [add(a, d, w), add(b, d, -w)]
+  }
+  const pieces = (stops, t0, t1, wider) => {
+    const marks = new Set([0, 1, ...stops.map(s => clamp(s[0] / 100, 0, 1))])
+    for (let i = 1; i < stops.length; i++) { const [a, x] = stops[i - 1], [b, y] = stops[i], n = Math.ceil(Math.abs(y - x) / 2.5); for (let j = 1; j < n; j++) marks.add((a + (b - a) * j / n) / 100) }
+    const T = [...marks].sort((a, b) => a - b), out = []
+    for (let i = 1; i < T.length; i++) { if (T[i] - T[i - 1] < 1e-6) continue; const v = shade(stops, (T[i] + T[i - 1]) / 2), l = out.at(-1); if (l && Math.abs(l.v - v) < .01) l.b = T[i]; else out.push({a: T[i - 1], b: T[i], v}) }
+    return out.map(({a, b, v}) => {
+      const x = t0 + (t1 - t0) * a, y = t0 + (t1 - t0) * Math.min(1, b + .008), n = Math.max(1, Math.ceil(Math.abs(y - x) * 90)), L = Array.from({length: n + 1}, (_, i) => at(x + (y - x) * i / n, wider))
+      return `<path fill="${ink(v)}" d="M${xy(L[0][0])}L${xy(...L.slice(1).map(p => p[0]), ...L.reverse().map(p => p[1]))}z"/>`
+    })
+  }
+  const along = P.bands.map(b => b.some(p => p.t === 'along')), known = new Map()
+  const bandOf = (i, h) => {  // what to draw for band i, h: 0 arm, 1 rest
+    const b = P.bands[i], p = b[b.length > 1 ? h : 0], spin = i * 120, cut = .5 + (C.split ?? 0) / (2 * end)
+    if (!along[i]) return {href: armId(i), fill: fillOf(p, b.length > 1 ? boxes[1 + h] : boxes[0], spin)}
+    const parts = b.length > 1 ? b.flatMap((q, k) => q.t === 'along' ? pieces(q.stops, k ? 1 : 0, cut) : pieces([[0, plain(q) ?? 0]], k ? 1 : 0, cut)) : pieces(p.stops, 0, arms ? .5 + C.from / (2 * end) : 1), key = parts.join() + armId(i)
+    if (!known.has(key)) { const id = 'band' + (i + 1); known.set(key, id); D(`<!-- shades along the band -->`); D(`<g id="${id}">\n      <g stroke="none">\n        ${parts.join('\n        ')}\n      </g>\n      <use href="#${armId(i)}" fill="none"/>\n    </g>`) }
+    return {href: known.get(key), fill: null}
+  }
+  if (P.tube || P.gloss) { D('<!-- soft shading, for the round look -->'); D(`<filter id="round" filterUnits="userSpaceOnUse" x="-2048" y="-2048" width="4096" height="4096"><feGaussianBlur stdDeviation="${Math.round(M.w[0] * .17)}"/></filter>`); D('<clipPath id="inside"><use href="#band"/></clipPath>') }
+  if (look.length) look.push('<use href="#band" fill="none"/>')
+  const armId = i => !look.length ? (extra.length ? 'arm' : 'band') : whole3d || alike ? 'arm' : 'arm' + (i + 1)
+  if (look.length || extra.length) {
+    D('<!-- band with its extra lines -->')
+    for (const i of !look.length || whole3d || alike ? [0] : [0, 1, 2]) {
+      const on = look.length && any3d(i); let L = on ? look : []
+      if (on && !whole3d) { D(`<clipPath id="part${i + 1}">${zoneClip(i)}</clipPath>`); L = [`<g clip-path="url(#part${i + 1})">\n        ${look.join('\n        ')}\n      </g>`] }
+      D(`<g id="${armId(i)}">\n      <use href="#band"/>\n      ${[...L, ...extra].join('\n      ')}\n    </g>`)
+    }
+  }
+  D(arms ? '<!-- the part that goes over the next arm -->' : '<!-- parts that go over the next band: first half, second loop -->')
+  const wayOut = P.castWay === 'out', grow = 1 + (wayOut ? 1 : -1) * P.castFar / 650
+  const room = !P.cast ? 0 : 2 * P.castSoft + (wayOut ? reach * (grow - 1) : P.castWay === 'in' ? 0 : P.castFar)
+  const thickOut = !P.deep ? 0 : line + (P.deepWay === 'out' ? reach * P.deep / 650 : P.deepWay === 'in' ? 0 : P.deep)
+  const V = Math.max(1024, Math.ceil(Math.max(reach, far + P.ball) + line / 2 + 12 + Math.max(room, thickOut) + (P.ring ? P.ringGap + P.ring : 0)))
+  // bands with extra lines or shades along the outline need masks: with clip paths a hairline shows where the parts meet
+  const soft = (extra.length + look.length > 0 || P.bandLines.some(p => p && p.t === 'along')) && !opt.mark, cutter = soft ? 'mask' : 'clip-path'
+  for (const [id, y] of [['half', `M-${V} 0H${V}V${V}H-${V}z`], ['loop', `M-${V}-${C.cut}H${V}V-${V}H-${V}z`]].slice(0, arms ? 1 : 2)) D(soft ? `<mask id="${id}" maskUnits="userSpaceOnUse" x="-${V}" y="-${V}" width="${2 * V}" height="${2 * V}"><path stroke="none" d="${y}"/></mask>` : `<clipPath id="${id}"><path d="${y}"/></clipPath>`)
+  if (P.shadow || P.gap || P.cast || P.deep) { D('<!-- the same, 10 units smaller, for gaps and shadows -->'); D(`<clipPath id="halfIn"><path d="M-${V} 10H${V}V${V}H-${V}z"/></clipPath>`); if (!arms) D(`<clipPath id="loopIn"><path d="M-${V}-${C.cut + 10}H${V}V-${V}H-${V}z"/></clipPath>`) }
+
+  const paper = plain(P.paper) === null ? '#fff' : ink(plain(P.paper)), rot = (a, more = '') => a || more ? ` transform="${a ? `rotate(${a})` : ''}${a && more ? ' ' : ''}${more}"` : ''
+  const mark = s => opt.mark ? ` data-part="${s}"` : '', B = []
+  // outlines: only written where they differ from the lines
+  const li = ink(plain(P.lines)), stroke = v => v === li ? '' : ` stroke="${v}"`
+  // a gradient runs over the whole band if its arm and rest have the same one
+  const lineOf = (i, h) => P.bandLines[2 * i + h], joined = i => arms || same(lineOf(i, 0), lineOf(i, 1)), follows = (i, h) => lineOf(i, h) && lineOf(i, h).t === 'along'
+  const bandInk = (i, h) => { const p = lineOf(i, h); return !p ? li : p.t === 'along' ? ink(plain(p)) : fillOf(p, boxes[joined(i) ? 0 : 1 + h], i * 120) }
+  const ballInk = i => { const p = P.ballLines[i], w = (P.ballLine || line) / 2; return !p ? li : fillOf(p, {c: [0, -far], r: P.ball + w, from: Math.max(1, P.ball - w), centre: true, reach: () => P.ball + w}, i * 60) }
+  // an outline with shades along the band: the pieces only show where the mask has lines
+  const outlined = new Map(), shaped = (i, h) => {
+    const x = bandOf(i, h); if (!follows(i, h)) return {...x, stroke: stroke(bandInk(i, h))}
+    const all = joined(i), cut = .5 + (C.split ?? 0) / (2 * end), wider = Math.max(line, P.innerLine, P.outerLine) / 2 + 8
+    const parts = pieces(lineOf(i, h).stops, !all && h ? 1 : 0, arms ? .5 + C.from / (2 * end) : all ? 1 : cut, wider), key = x.href + parts.join()
+    if (!outlined.has(key)) {
+      if (!outlined.size) D(`<mask id="edge" maskUnits="userSpaceOnUse" x="-${V}" y="-${V}" width="${2 * V}" height="${2 * V}">\n      <g fill="none" stroke="#fff">\n        ${['<use href="#band"/>', ...(whole3d ? faces : []), ...extra].join('\n        ')}\n      </g>\n    </mask>`)
+      const id = 'outlined' + (outlined.size + 1); outlined.set(key, id)
+      D('<!-- outline with shades along the band -->', `<g id="${id}">\n      <use href="#${x.href}" stroke="${look.length && !whole3d ? bandInk(i, h) : 'none'}"/>\n      <g stroke="none" mask="url(#edge)">\n        ${parts.join('\n        ')}\n      </g>\n    </g>`)
+    }
+    return {href: outlined.get(key), fill: x.fill, stroke: ''}
+  }
+  const uses = (h, clip, clipOf = () => '') => {
+    const U = [0, 1, 2].map(i => shaped(i, h)), one = U.every(x => x.fill === U[0].fill), f = one && U[0].fill && U[0].fill !== '#fff' ? ` fill="${U[0].fill}"` : ''
+    const L = U.map((x, i) => `<use href="#${x.href}"${!one && x.fill ? ` fill="${x.fill}"` : f}${x.stroke}${clip ? ` ${cutter}="url(#${clip})"` : clipOf(i)}${rot(i * 120)}${mark('band' + armBand(asked, i) + (h || right ? 'b' : 'a'))}/>`)
+    return L.join('\n  ')
+  }
+  // cast shadows: a copy of the part, moved outwards, inwards or to one side
+  const shift = (way, far, angle, deg) => { if (way === 'out' || way === 'in') return `scale(${+(1 + (way === 'out' ? far : -far) / 650).toFixed(3)})`; const d = turn([far, 0], angle - (way === 'one' ? deg : 0)); return `translate(${d.map(x => Math.round(x) || 0).join(' ')})` }
+  // the background is further away, so its shadow may be longer and softer than the one on the bands
+  const rad = Math.hypot(C.cut, .75 * reach) / 650, near = Math.min(P.castFar, Math.max(12, (C.open - .5 * line) / (P.castWay === 'out' || P.castWay === 'in' ? rad : 1))), softBand = Math.min(P.castSoft, 12)
+  const moved = (deg, far = near) => shift(P.castWay, far, P.castAngle, deg)
+  if (P.deep && P.zone !== 'middle' && P.arms3d.some(Boolean) && P.deep * (P.deepWay === 'out' || P.deepWay === 'in' ? rad : 1) + 1.4 * line > C.open) return {why: 'the depth is wider than the small gap beside the loops (bigger loops or thinner bands make room)'}
+  const blur = P.castSoft ? ' filter="url(#softBand)"' : '', darkness = `fill="#000" stroke="#000" opacity="${P.cast}%"`
+  if (P.cast && P.castSoft) D(`<filter id="soft" filterUnits="userSpaceOnUse" x="-${2 * V}" y="-${2 * V}" width="${4 * V}" height="${4 * V}"><feGaussianBlur stdDeviation="${P.castSoft}"/></filter>`, `<filter id="softBand" filterUnits="userSpaceOnUse" x="-${2 * V}" y="-${2 * V}" width="${4 * V}" height="${4 * V}"><feGaussianBlur stdDeviation="${softBand}"/></filter>`)
+  const castOn = (inner, clip = 'all') => `<g ${darkness} clip-path="url(#${clip})">\n    ${inner.join('\n    ')}\n  </g>`
+  const castBands = clip => castOn([0, 1, 2].map(i => `<g clip-path="url(#${clip})"${rot(i * 120)}><use href="#band"${blur} transform="${moved(i * 120)}"/></g>`))
+  // depth: many moved copies, first in the line colour, then in the side colour
+  const apart = P.deepWay === 'one' || !alike || P.bandLines.some(Boolean), steps = Math.ceil(P.deep / 6), sideTone = tone(plain(P.sideInk))
+  const pile = (href, deg, clips, lines = li) => [[lines, 2 * line], [sideTone, 0]].map(([c, w], n) => `<g fill="${c}" stroke="${w ? c : 'none'}"${w ? ` stroke-width="${w}"` : ''}>\n        ${Array.from({length: steps}, (_, j) => `<use href="#${href}"${clips ? ` clip-path="url(#${clips[n]})"` : ''} transform="${shift(P.deepWay, P.deep * (steps - j) / steps, P.deepAngle, deg)}"/>`).join('\n        ')}\n      </g>`).join('\n      ')
+  const deepArm = i => P.deep && any3d(i), deepArms = [0, 1, 2].filter(deepArm)
+  if (deepArms.length) {
+    D('<!-- depth: moved copies of the band, or of the part that is solid -->'); const full3d = whole3d
+    for (const i of apart ? deepArms : [0]) { const id = apart ? i + 1 : ''; if (!full3d) D(`<path id="block${id}" d="${partPath(i)}"/>`); D(`<g id="solid${id}">\n      ${pile(full3d ? 'band' : 'block' + id, i * 120, 0, bandInk(i, 0) === bandInk(i, 1) ? bandInk(i, 0) : li)}\n    </g>`) }
+  }
+  const solid = i => `solid${apart ? i + 1 : ''}`
+  const deepBands = clip => `<g>\n    ${deepArms.map(i => `<use href="#${solid(i)}" clip-path="url(#${clip})"${rot(i * 120)}/>`).join('\n    ')}\n  </g>`
+  const around = (clip, text) => {
+    const trio = [0, 1, 2].map(i => `<use href="#band" clip-path="url(#${clip}In)"${rot(i * 120)}/>`).join('\n    ')
+    if (P.shadow) B.push(`<g fill="none" stroke="#000" stroke-width="${line + 2 * P.shadowWide}" stroke-opacity="${P.shadow}%" clip-path="url(#all)">\n    ${trio}\n  </g>`)
+    if (P.cast) B.push(castBands(clip + 'In'))
+    if (deepArms.length) B.push(deepBands(clip + 'In'))
+    if (P.gap) B.push(`<g fill="none" stroke="${paper}" stroke-width="${line + 2 * P.gap}">\n    ${trio}\n  </g>`)
+  }
+  if (P.shadow || P.cast) D(`<clipPath id="all">\n      ${[0, 1, 2].map(i => `<use href="#band"${rot(i * 120)}/>`).join('\n      ')}\n    </clipPath>`)
+
+  const places = arms ? [0, 2, 4] : [0, 1, 2, 3, 4, 5], six = f => places.map(f).join('\n  ')
+
+  if (deepArms.length) B.push('<!-- depth of the bands -->', deepArms.map(i => `<use href="#${solid(i)}"${rot(i * 120)}/>`).join('\n  '))
+  if (arms) { B.push('<!-- three arms -->', uses(0)); around('half'); B.push('<!-- again, over the next arm -->', uses(0, 'half')) } else {
+  const twoInks = i => !joined(i) && (follows(i, 0) || follows(i, 1) || bandInk(i, 0) !== bandInk(i, 1)), clear = i => { const [a, b = a] = P.bands[i].map(plain); return (a === null) !== (b === null) }
+  const starts = [0, 1, 2].filter(i => C.split && (opt.mark || run || twoInks(i) || P.bands[i].length > 1 && !along[i])), alone = i => starts.includes(i) && !opt.mark && (twoInks(i) || clear(i))
+  if (starts.length) {
+    const c = pick(M.c, -C.split), h = heading(M.c, -C.split), n = [h[1], -h[0]], w = pick(M.w.map(w => [w, 0]), C.split)[0] + 60, [a, b] = [add(c, n, -w), add(c, n, w)].sort((a, b) => a[0] - b[0])
+    const left = Math.round(pick(M.inner, 0)[0]) - 60, right = Math.round(pick(M.outer, 0)[0]) + 60
+    D(`<clipPath id="start"><path d="M${left} 9L${xy(a, b, [right, 9])}z"/></clipPath>`)
+    if ([0, 1, 2].some(alone)) D('<!-- the rest of a band, without its arm -->', `<clipPath id="rest"><path d="M-${V}-${V}H${V}V9H${right}L${xy(b, a, [left, 9])}H-${V}z"/></clipPath>`)
+  }
+  B.push('<!-- three bands, everything that lies under -->', uses(1, '', i => alone(i) ? ' clip-path="url(#rest)"' : ''))
+  const fills = (i, h) => { const f = bandOf(i, h).fill; return f && f !== '#fff' ? ` fill="${f}"` : '' }
+  if (run) {
+    D('<!-- end of the mirrored inner edge, it shows a bit beside the arm -->', `<path id="tail" stroke-linecap="butt" d="M${xy(flip(F.tail.inner[0]))}${curves([F.tail.inner.map(flip)])}"/>`)
+    B.push('<!-- ends of the mirrored inner edges -->', [0, 1, 2].map(i => `<use href="#tail"${fills(i, 1)}${stroke(follows(i, 1) ? ink(shade(lineOf(i, 1).stops, joined(i) ? .5 : 1)) : bandInk(i, 1))}${rot(i * 120)}${mark('band' + i + 'b')}/>`).join('\n  '))
+  }
+  if (starts.length) B.push('<!-- start of each arm, up to the next band -->', starts.map(i => `<use href="#${shaped(i, 0).href}"${fills(i, 0)}${shaped(i, 0).stroke} clip-path="url(#start)"${rot(i * 120)}${mark('band' + i + 'a')}/>`).join('\n  '))
+  around('half')
+  B.push('<!-- first halves, over -->', uses(0, 'half')); around('loop'); B.push('<!-- second loops, over -->', uses(1, 'loop'))
+  }
+
+  // balls
+  const r = P.ball, y = Math.round(far), ballBox = {c: [0, -far], r, centre: true, reach: () => r}
+  D(`<!-- one ball, turned to ${arms ? 'three' : 'six'} places -->`, `<circle id="ball" cy="-${y}" r="${r}"/>`)
+  if (P.cast) B.push('<!-- shadows of the balls -->', castOn(places.map(i => `<g${rot(i * 60)}><use href="#ball"${blur} transform="${moved(i * 60)}"/></g>`)))
+  if (P.deep) {
+    const half = P.ballPart !== 'all', K = half && ['ballCutA', 'ballCutB'], on = places.filter(i => P.balls3d[i])
+    if (half) K.forEach((id, n) => D(`<clipPath id="${id}"><path d="M-400-${y + (P.ballPart === 'outer' ? (n ? 0 : -line) : (n ? 0 : line))}H400v${P.ballPart === 'outer' ? -400 : 400}H-400z"/></clipPath>`))
+    if (on.length) B.push('<!-- depth of the balls -->')
+    if (P.deepWay === 'one' || P.ballLines.some(Boolean)) for (const i of on) { D(`<g id="solidBall${i + 1}">\n      ${pile('ball', i * 60, K, ballInk(i))}\n    </g>`); B.push(`<use href="#solidBall${i + 1}"${rot(i * 60)}/>`) }
+    else if (on.length) { D(`<g id="solidBall">\n      ${pile('ball', 0, K)}\n    </g>`); B.push(on.map(i => `<use href="#solidBall"${rot(i * 60)}/>`).join('\n  ')) }
+  }
+  if (P.ballGap) B.push('<!-- gaps around the balls -->', `<g fill="${paper}" stroke="${paper}" stroke-width="${(P.ballLine || line) + 2 * P.ballGap}">\n    ${six(i => `<use href="#ball"${rot(i * 60)}/>`).replace(/\n  /g, '\n    ')}\n  </g>`)
+  const sw = P.ballLine ? ` stroke-width="${P.ballLine}"` : ''
+  B.push('<!-- balls on top -->', six(i => { const f = fillOf(P.balls[i], ballBox, i * 60); return `<use href="#ball"${f === '#fff' ? '' : ` fill="${f}"`}${stroke(ballInk(i))}${sw}${rot(i * 60)}${mark('ball' + armBall(asked, i))}/>` }))
+  if (P.orb) {
+    D(`<radialGradient id="orb" gradientUnits="userSpaceOnUse" cx="0" cy="${-y}" r="${Math.round(r * 1.15)}" fx="0" fy="${Math.round(-y - r * .4)}"><stop offset="20%" stop-opacity="0"/><stop offset="100%" stop-opacity="${P.orb}%"/></radialGradient>`)
+    B.push('<!-- round look of the balls -->', places.filter(i => P.balls3d[i]).map(i => `<use href="#${P.ballPart === 'all' ? 'ball' : 'ballHalf'}" fill="url(#orb)"${stroke(ballInk(i))}${sw}${rot(i * 60)}/>`).join('\n  '))
+    if (P.ballPart !== 'all') D(`<clipPath id="ballSide"><path d="M-400-${y}H400v${P.ballPart === 'outer' ? -400 : 400}H-400z"/></clipPath>`, '<use id="ballHalf" href="#ball" clip-path="url(#ballSide)"/>')
+  }
+
+  const head = [], inner = [], pf = P.paper.t === 'flat' ? ink(P.paper.v) : gradient(P.paper.t === 'along' ? {...P.paper, t: 'line', a: 90} : P.paper, {c: [0, 0], far: V, reach: d => V * (Math.abs(d[0]) + Math.abs(d[1]))}, 0)
+  if (pf !== 'none') head.push('<!-- background -->', `<circle r="${2 * V}"${pf === '#fff' ? '' : ` fill="${pf}"`} stroke="none"${mark('paper')}/>`)
+  const ring = P.ring && ['<!-- ring around -->', `<circle r="${V - 12 - Math.ceil(P.ring / 2)}" fill="none" stroke="${ink(plain(P.ringInk))}" stroke-width="${P.ring}"${mark('ringInk')}/>`]; if (ring) head.push(...ring)
+  if (P.cast) {
+    const L = [0, 1, 2].map(i => `<g${rot(i * 120)}><use href="#band" transform="${moved(i * 120, P.castFar)}"/></g>`); for (const i of places) L.push(`<g${rot(i * 60)}><use href="#ball" transform="${moved(i * 60, P.castFar)}"/></g>`)
+    inner.push('<!-- shadow on the background -->', `<g ${darkness}${blur.replace('softBand', 'soft')}>\n    ${L.join('\n    ')}\n  </g>`)
+  }
+  const set = changed(asked), data = Object.keys(set).length ? ` data-v4='${JSON.stringify(set)}'` : ` data-v4='{}'`
+  B.unshift(...inner)
+  if (right || P.turn) B.splice(0, B.length, right ? '<!-- mirrored: the arms turn right -->' : '<!-- the whole logo, turned -->', `<g transform="${[P.turn && `rotate(${P.turn})`, right && 'scale(1 -1)'].filter(Boolean).join(' ')}">\n    ${B.join('\n  ').replace(/\n/g, '\n  ')}\n  </g>`)
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-${V} -${V} ${2 * V} ${2 * V}"
+  fill="#fff" stroke="${li}" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round"${opt.bare ? '' : `\n  ${data.trim()}`}>
+${opt.note ? `  <!-- ${opt.note} -->\n` : ''}  <defs>
+    ${defs.join('\n    ')}
+  </defs>
+  ${[...head, ...B].join('\n  ')}
+</svg>
+`
+  if (arms) svg = svg.replace(/(id="|#)arm(\d?)(?=[")])/g, '$1lined$2').replace(/(id="|#)band(\d?)(?=[")])/g, '$1arm$2').replace(/(<!--[^>]*)band/g, '$1arm')
+  return {svg, right, why: '', open: C.open, V, far, cut: C.cut, reach, outline: shape, M, end, split: C.split ?? 0}
+}
+
+// ---- settings ----
+function changed(P) { const o = {}; for (const k in START) if (!same(P[k], START[k])) o[k] = P[k]; return o }
+function clean(raw) {  // keeps only known settings of the right kind
+  const P = copy(START); if (!raw || typeof raw !== 'object') return P
+  const grey = v => v === null ? null : Number.isFinite(v) ? clamp(v, 0, 100) : 0
+  const paint = p => {
+    if (!p || !['flat', 'line', 'round', 'along'].includes(p.t)) return flat(0); if (p.t === 'flat') return flat(grey(p.v))
+    const s = (Array.isArray(p.stops) ? p.stops : []).filter(x => Array.isArray(x) && Number.isFinite(x[0])).slice(0, 12).map(x => [clamp(x[0], 0, 100), grey(x[1]) ?? 0]).sort((a, b) => a[0] - b[0])
+    return {t: p.t, ...(p.t === 'line' ? {a: Number.isFinite(p.a) ? p.a : 90, turn: !!p.turn} : {}), stops: s.length > 1 ? s : [[0, 0], [100, 100]]}
+  }
+  for (const [k, , , a, b] of SLIDERS) if (Number.isFinite(raw[k])) P[k] = clamp(k === 'turn' ? +raw[k].toFixed(1) : Math.round(raw[k]), a, b)
+  for (const k in CHOICES) if (CHOICES[k].some(c => c[0] === raw[k])) P[k] = raw[k]
+  for (const k of ['lines', 'paper', 'ringInk', 'sideInk']) if (raw[k]) P[k] = paint(raw[k])
+  for (const k of ['arms3d', 'balls3d']) if (Array.isArray(raw[k]) && raw[k].length === 6) P[k] = raw[k].map(x => x ? 1 : 0)
+  if (Array.isArray(raw.bands) && raw.bands.length === 3) P.bands = raw.bands.map(b => Array.isArray(b) && b.length ? b.slice(0, 2).map(paint) : [flat(0)])
+  for (const k of ['bandLines', 'ballLines']) if (Array.isArray(raw[k]) && raw[k].length === 6) P[k] = raw[k].map(p => !p ? 0 : paint(k === 'ballLines' && p.t === 'along' ? {...p, t: 'line'} : p))
+  if (Array.isArray(raw.balls) && raw.balls.length === 6) P.balls = raw.balls.map(paint)
+  return P
+}
+
+// ---- the changes in words, for the first line of a file ----
+const pct = p => p.t === 'flat' ? (p.v === null ? 'see-through' : p.v === 0 ? 'white' : p.v === 100 ? 'black' : p.v + '%') : ({line: 'gradient', round: 'round gradient', along: 'shades along the band'}[p.t]) + ' ' + [...new Set(p.stops.map(s => Math.round(s[1])))].join('/')
+function describe(P) {
+  const o = P.build === 'arms' ? ['three arms' + (P.way === 'right' ? ', mirrored' : '')] : [], c = changed(P), dim = {ball: 1, line: 1}, percent = new Set(['size', 'arm', 'loop', 'curl', 'oval', 'width', 'ends', 'bulge', 'round'])
+  for (const [k, name] of SLIDERS) {
+    if (!(k in c) || (k === 'ringGap' && !P.ring) || (k === 'shadowWide' && !P.shadow) || k.startsWith('cast') || k === 'deepAngle' || k === 'deep') continue
+    o.push(dim[k] ? `${name.toLowerCase()} ${START[k]} to ${P[k]}` : percent.has(k) ? `${name.toLowerCase()} ${P[k] > 0 ? '+' : ''}${P[k]}%` : k === 'turn' ? `turned by ${P.turn}°` : k === 'mid' || k === 'slide' ? `${name.toLowerCase()} ${P[k] > 0 ? '+' : ''}${P[k]}` : `${name.toLowerCase()} ${P[k]}${k === 'side' || k === 'shadow' || k === 'tube' || k === 'gloss' || k === 'orb' ? '%' : ''}`)
+  }
+  if (c.base) o.unshift('shape of ' + (P.base === 'v1' ? 'v1' : P.build === 'arms' ? 'v2' : 'v3'))
+  if (P.deep) o.push(`depth ${P.deep} ${{in: 'inwards', out: 'outwards', turn: 'turning', one: 'to one side'}[P.deepWay]}`)
+  if (P.deep || P.tube || P.gloss || P.orb || P.side) {
+    const list = (L, w) => L.every(Boolean) ? '' : L.some(Boolean) ? `${w} ${L.map((x, i) => x && i + 1).filter(Boolean).join(' ')}` : `no ${w}`
+    const w = [list(P.arms3d, 'arms'), c.zone && {middle: 'middle', loops: 'loops', ends: 'ends'}[P.zone] + ' of the arms', list(P.balls3d, 'balls'), c.ballPart && P.ballPart + ' half of the balls'].filter(Boolean); if (w.length) o.push('3D only for: ' + w.join(' / ').replace(/no arms( \/ [a-z]+ of the arms)?/, 'balls, no arms').replace('no balls', 'arms, no balls'))
+  }
+  if (P.cast) o.push(`${{out: 'shadow outwards', in: 'shadow inwards', turn: 'turning shadow', one: 'shadow to one side'}[P.castWay]} ${P.cast}%`)
+  if (c.sideAt && P.side) o.push(P.sideAt === 'both' ? 'side faces at both edges' : 'side face at the outer edge')
+  if (c.bands) { const b = P.bands.map(x => x.map(pct).join('+')); o.push('bands ' + (new Set(b).size === 1 ? b[0] : b.join(', '))) }
+  if (c.balls) { const b = P.balls.map(pct); o.push('balls ' + (new Set(b).size === 1 ? b[0] : b.join(', '))) }
+  const own = p => p ? pct(p) : 'default'
+  if (c.bandLines) o.push('band outlines (arm+rest) ' + [0, 1, 2].map(i => own(P.bandLines[2 * i]) + '+' + own(P.bandLines[2 * i + 1])).join(', '))
+  if (c.ballLines) o.push('ball outlines ' + P.ballLines.map(own).join(', '))
+  for (const [k, n] of [['lines', 'lines'], ['paper', 'background'], ['ringInk', 'ring'], ['sideInk', 'side face']]) if (c[k]) o.push(n + ' ' + pct(P[k]))
+  return o
+}
+// v1.svg to v4.svg as settings
+const VERSIONS = [
+  ['v1', {base: 'v1', build: 'arms', ball: 106, side: BASES.v1.side, sideAt: 'outer', sideInk: flat(100), turn: 12.9}],
+  ['v2', {base: 'v2', build: 'arms'}],
+  ['v3', {base: 'v2'}],
+  ['v4', {arm: 8, round: 8, ball: 72}]]
+const HOME = clean(VERSIONS[3][1])  // what "Start again" and the start outline use
+
+// ---------- state ----------
+const $ = id => document.getElementById(id), make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('v4-editor-' + k)); localStorage.setItem('v4-editor-' + k, JSON.stringify(v)) } catch { return null } }
+let P = copy(HOME), R = build(P), past = [copy(P)], at = 0, picked = new Set(['b0']), pickBy = 'band', stop = 0, showPick = false, kept = []
+const say = t => { $('note').textContent = t; clearTimeout(say.t); if (t) say.t = setTimeout(() => $('note').textContent = '', 5000) }
+// arms: only one half of each band and every other ball is left
+const isArms = () => P.build === 'arms', side = () => isArms() && P.way === 'right' ? 'b' : 'a', seen = k => !isArms() || (k[0] === 'b' && k !== 'balls' ? !k[2] || k[2] === side() : k[0] !== 'o' || k[1] % 2 === (P.way === 'right' ? 1 : 0))
+// from the straight drawing to the picture and back
+const toPicture = p => turn(isArms() && P.way === 'right' ? flip(p) : p, P.turn), fromPicture = p => { const q = turn(p, -P.turn); return isArms() && P.way === 'right' ? flip(q) : q }
+const url = svg => 'data:image/svg+xml,' + encodeURIComponent(svg), START_SVG = build(HOME)
+
+function use(next) {  // takes over new settings if the bands still weave like v4
+  const r = build(next); if (!r.svg) return r.why
+  const turned = next.build !== P.build || next.way !== P.way; P = next; R = r; if (turned && isArms()) keepSeen(); draw(); return ''
+}
+function commit() {  // one undo step for each finished change
+  if (same(past[at], P)) return
+  past = [...past.slice(0, at + 1), copy(P)].slice(-200); at = past.length - 1; store('now', changed(P)); code(); sync()
+}
+function go(i) { if (i < 0 || i >= past.length) return; at = i; use(copy(past[i])); store('now', changed(P)); code(); sync() }
+function load(raw) { const why = use(clean(raw)); if (why) return say('This version cannot be drawn: ' + why); commit(); sync() }
+function setNumber(k, v) {  // goes as far as possible
+  const from = P[k], n = copy(P); n[k] = v; let why = use(n); if (!why) return say('')
+  let a = from, b = v; while (Math.abs(a - b) > 1) { const m = Math.round((a + b) / 2), t = copy(P); t[k] = m; if (build(t).svg) a = m; else b = m }
+  const t = copy(P); t[k] = a; use(t); say('Stops here: ' + why)
+}
+
+// ---------- picture ----------
+const NS = 'http://www.w3.org/2000/svg', el = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e }
+const spin = (i, h, turned = P.turn) => `rotate(${i * 120 + turned})${h ? ' scale(1 -1)' : ''}`, line = L => 'M' + L.map(p => p.map(Math.round).join(' ')).join('L')
+function draw() {
+  $('pic').innerHTML = R.svg
+  const bare = {...copy(P), gap: 0, shadow: 0, cast: 0, deep: 0, tube: 0, gloss: 0, orb: 0, side: 0, stripe: 0, double: 0, bands: START.bands, balls: START.balls, bandLines: START.bandLines, ballLines: START.ballLines}
+  $('hit').innerHTML = build(bare, {mark: 1}).svg.replace(/viewBox="[^"]*"/, `viewBox="${-R.V} ${-R.V} ${2 * R.V} ${2 * R.V}"`).replace(/id="/g, 'id="h-').replace(/href="#/g, 'href="#h-').replace(/url\(#/g, 'url(#h-')
+  overlay()
+}
+function overlay() {
+  const o = $('over'), red = {fill: 'none', stroke: '#e0142f', 'stroke-width': 7}; o.setAttribute('viewBox', `${-R.V} ${-R.V} ${2 * R.V} ${2 * R.V}`); o.replaceChildren()
+  if ($('trace').ariaPressed === 'true') {
+    for (let i = 0; i < 3; i++) o.append(el('path', {...red, d: START_SVG.outline, transform: spin(i, 0, 0)}))
+    for (let i = 0; i < 6; i++) o.append(el('circle', {...red, cy: -START_SVG.far, r: HOME.ball, transform: `rotate(${i * 60})`}))
+  }
+  if (showPick && colours.open) for (const k of picked) {
+    const dash = {...red, 'stroke-dasharray': '22 16'}, n = Math.round(R.end * SAMPLES)
+    if (k[0] === 'b' && k !== 'balls') { const i = +k[1], h = (isArms() ? side() : k[2]) === 'b'; o.append(isArms() ? el('path', {...dash, d: R.outline, transform: spin(i, h)}) : k[2] ? el('path', {...dash, d: line([...segment(R.M.inner, h, R.split, n), ...segment(R.M.outer, h, R.split, n).reverse()].filter((_, j) => j % 5 === 0)) + 'z', transform: spin(i, h)}) : el('path', {...dash, d: R.outline, transform: spin(i)})) }
+    if (k[0] === 'o' && seen(k)) o.append(el('circle', {...dash, cy: -R.far, r: P.ball + 14, transform: `rotate(${k[1] * 60 + P.turn})`}))
+  }
+  if ($('dots').ariaPressed === 'true') for (const d of DOTS) {
+    const p = toPicture(d.at(R.M, P)), c = el('circle', {class: 'dot', cx: p[0], cy: p[1], r: 24 * R.V / 1024, fill: '#e0142f', stroke: '#fff', 'stroke-width': 8}), t = el('title', {}); t.textContent = d.name
+    c.append(t); c.onpointerdown = e => drag(e, d); o.append(c)
+  }
+}
+const place = e => { const b = $('stage').getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 2 * R.V - R.V, (e.clientY - b.top) / b.height * 2 * R.V - R.V] }
+
+// each dot changes one or two sliders until it is under the mouse
+const DOTS = [
+  {name: 'Size of the middle', keys: ['mid'], at: M => pick(M.inner, 0)},
+  {name: 'Thickness', keys: ['width'], at: M => pick(M.outer, .28)},
+  {name: 'Arm length and loop size', keys: ['arm', 'loop'], at: M => pick(M.outer, .66)},
+  {name: 'Loop shape and size', keys: ['oval', 'loop'], at: M => pick(M.outer, .86)},
+  {name: 'Curl', keys: ['curl'], at: (M, P) => turn([0, -M.far - P.slide], -120)}]
+const LIMIT = Object.fromEntries(SLIDERS.map(s => [s[0], [s[3], s[4]]]))
+function reachFor(d, want) {
+  const x = d.keys.map(k => P[k]), t = copy(P), where = v => { d.keys.forEach((k, i) => t[k] = v[i]); const M = model(t); return M.ball ? d.at(M, t) : null }
+  for (let r = 0; r < 5; r++) {
+    const p = where(x); if (!p) break
+    const e = sub(want, p), J = x.map((_, i) => { const y = [...x]; y[i] += 1; const q = where(y); return q ? sub(q, p) : [0, 0] })
+    let g; if (J.length === 1) g = [dot(J[0], e) / (dot(J[0], J[0]) + .01)]
+    else { const a = dot(J[0], J[0]) + .5, b = dot(J[0], J[1]), c = dot(J[1], J[1]) + .5, u = dot(J[0], e), v = dot(J[1], e), D = a * c - b * b; g = [(u * c - v * b) / D, (v * a - u * b) / D] }
+    x.forEach((_, i) => x[i] = clamp(x[i] + clamp(g[i], -12, 12), ...LIMIT[d.keys[i]]))
+  }
+  return x.map(Math.round)
+}
+function drag(e, d) {
+  e.preventDefault(); e.stopPropagation(); const off = sub(d.at(R.M, P), fromPicture(place(e))), box = $('view'); box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing'
+  box.onpointermove = m => { const x = reachFor(d, add(fromPicture(place(m)), off)), n = copy(P); d.keys.forEach((k, i) => n[k] = x[i]); if (same(n, P)) return; const why = use(n); say(why ? 'Stops here: ' + why : ''); sync() }
+  box.onpointerup = box.onpointercancel = () => { box.onpointermove = box.onpointerup = box.onpointercancel = null; box.style.cursor = ''; commit() }
+}
+
+// wheel zooms, dragging moves the picture, a click picks a part
+let eye = {k: 1, x: 0, y: 0}
+const look = () => { $('stage').style.transform = `translate(${eye.x}px,${eye.y}px) scale(${eye.k})`; $('zoom').hidden = eye.k === 1 && !eye.x && !eye.y }
+$('view').addEventListener('wheel', e => {
+  e.preventDefault(); const b = $('stage').getBoundingClientRect(), k = clamp(eye.k * Math.exp(-e.deltaY / 500), 1, 12), f = k / eye.k
+  eye = k === 1 ? {k, x: 0, y: 0} : {k, x: eye.x + (e.clientX - b.left) * (1 - f), y: eye.y + (e.clientY - b.top) * (1 - f)}; look()
+}, {passive: false})
+$('hit').onpointerdown = e => {
+  if (e.button) return
+  const part = e.target.closest('[data-part]')?.dataset.part, from = [e.clientX, e.clientY], old = {...eye}, box = $('view'); let moved = false; box.setPointerCapture(e.pointerId)
+  box.onpointermove = m => { const d = sub([m.clientX, m.clientY], from); if (size(d) > 4) moved = true; if (moved && eye.k > 1) { eye = {...old, x: old.x + d[0], y: old.y + d[1]}; look() } }
+  box.onpointerup = () => {
+    box.onpointermove = box.onpointerup = null; if (moved || !part) return
+    const k = part.startsWith('band') ? 'b' + part[4] + (pickBy === 'segment' && !isArms() ? part[5] : '') : part.startsWith('ball') ? 'o' + part[4] : part
+    choose(k, e.shiftKey || e.ctrlKey || e.metaKey); colours.open = true; $('paint').scrollIntoView({block: 'nearest'})
+  }
+}
+
+// ---------- side panel ----------
+const rows = [], group = (name, open, keys = []) => { const mark = make('i'), body = make('div', {className: 'body'}), d = make('details', {open}, make('summary', {}, name, mark), body); $('panel').append(d); if (keys.length) rows.push(() => { const n = keys.filter(k => !same(P[k], START[k])).length; mark.textContent = n ? n + ' changed' : '' }); return [body, d] }
+function sliderRow(body, [k, name, hint, a, b, step], shown = () => true) {
+  const id = 's-' + k, r = make('input', {type: 'range', min: a, max: b, step, id}), n = make('input', {type: 'number', min: a, max: b, step, ariaLabel: name}), u = make('button', {className: 'back', textContent: '↺', title: 'Back to ' + START[k], ariaLabel: `${name} back to ${START[k]}`})
+  const lab = make('label', {htmlFor: id}, name), track = make('div', {className: 'track'}, r), row = make('div', {className: 'row'}, lab, track, n, u); if (hint) lab.append(make('small', {textContent: hint}))
+  track.style.setProperty('--at', (START[k] - a) / (b - a))
+  r.oninput = () => { setNumber(k, +r.value); sync() }; r.onchange = commit
+  n.onchange = () => { if (n.value !== '') setNumber(k, clamp(Math.round(+n.value), a, b)); commit(); sync() }
+  u.onclick = () => { setNumber(k, START[k]); commit(); sync() }
+  body.append(row); rows.push(() => { r.value = P[k]; if (document.activeElement !== n || +n.value !== P[k]) n.value = P[k]; row.classList.toggle('changed', P[k] !== START[k]); row.hidden = !shown() })
+}
+function choiceRow(body, k, name, shown = () => true, pickFrom = () => true) {
+  const row = make('div', {className: 'chips'}, make('span', {textContent: name})), B = CHOICES[k].filter(pickFrom).map(([v, t]) => { const b = make('button', {textContent: t}); b.onclick = () => {
+    const n = copy(P); n[k] = v; const why = use(n); say(why ? `${t}: ${why}` : ''); commit(); sync()
+  }; row.append(b); return [v, b] })
+  body.append(row); rows.push(() => { B.forEach(([v, b]) => b.ariaPressed = String(P[k] === v)); row.hidden = !shown() })
+}
+const of = g => SLIDERS.filter(s => s[6] === g)
+{
+  const [shape] = group('Shape', true, ['build', 'way', ...of('shape').map(s => s[0])])
+  choiceRow(shape, 'build', 'Build'); choiceRow(shape, 'way', 'Direction', isArms); of('shape').forEach(s => sliderRow(shape, s))
+  const [ball] = group('Balls', true, of('ball').map(s => s[0])); of('ball').forEach(s => sliderRow(ball, s))
+  const [lines] = group('Lines', false, of('line').map(s => s[0]))
+  of('line').forEach(s => sliderRow(lines, s, s[0] === 'ringGap' ? () => P.ring > 0 : undefined))
+
+  const one = k => SLIDERS.find(s => s[0] === k), title = (body, t, shown) => { const e = make('div', {className: 'sub', textContent: t}); body.append(e); if (shown) rows.push(() => e.hidden = !shown()) }
+  // symmetric directions, or one light from one side
+  const direction = (body, k, angle, shown) => {
+    const box = make('input', {type: 'checkbox'}), lab = make('label', {className: 'check'}, box, 'Keep the symmetry'); body.append(lab)
+    box.onchange = () => { const n = copy(P); n[k] = box.checked ? START[k] : 'one'; const why = use(n); if (why) say(why); commit(); sync() }
+    rows.push(() => { box.checked = P[k] !== 'one'; lab.hidden = !shown() })
+    choiceRow(body, k, 'Direction', () => shown() && P[k] !== 'one', c => c[0] !== 'one'); sliderRow(body, one(angle), () => shown() && ['one', 'turn'].includes(P[k]))
+  }
+  const [shadow] = group('Shadow', false, ['castWay', ...of('shadow').map(s => s[0])]), isCast = () => P.cast > 0
+  sliderRow(shadow, one('cast')); sliderRow(shadow, one('castFar'), isCast); sliderRow(shadow, one('castSoft'), isCast); direction(shadow, 'castWay', 'castAngle', isCast)
+  sliderRow(shadow, one('shadow')); sliderRow(shadow, one('shadowWide'), () => P.shadow > 0)
+
+  const [solid] = group('3D', false, ['deepWay', 'sideAt', 'zone', 'ballPart', 'arms3d', 'balls3d', ...of('3d').map(s => s[0])]), any = () => P.deep + P.tube + P.gloss + P.side + P.orb > 0
+  for (const k of ['tube', 'gloss', 'orb', 'side']) { sliderRow(solid, one(k)); if (k === 'side') choiceRow(solid, 'sideAt', 'Side face at', () => P.side > 0) }
+  sliderRow(solid, one('deep')); direction(solid, 'deepWay', 'deepAngle', () => P.deep > 0)
+  title(solid, 'Only for these parts', any)
+  const set3d = (a, b) => { const n = copy(P); n.arms3d = a; n.balls3d = b; const why = use(n); if (why) say(why); commit(); sync() }, on = [1, 1, 1, 1, 1, 1], off = [0, 0, 0, 0, 0, 0], odd = [1, 0, 1, 0, 1, 0]
+  const quick = make('div', {className: 'chips'}); for (const [t, a, b] of [['Everything', on, on], ['Only arms', on, off], ['Only balls', off, on], ['Every other', odd, odd]]) { const e = make('button', {textContent: t}); e.onclick = () => set3d(a, b); quick.append(e); if (a === odd) rows.push(() => e.hidden = isArms()) }
+  solid.append(quick); rows.push(() => quick.hidden = !any())
+  for (const [k, t] of [['arms3d', 'Arms'], ['balls3d', 'Balls']]) {
+    const row = make('div', {className: 'chips'}, make('span', {textContent: t})), B = on.map((_, i) => { const b = make('button', {textContent: i + 1, ariaLabel: `3D for ${t.toLowerCase().slice(0, -1)} ${i + 1}`}); b.onclick = () => { const n = copy(P); n[k][i] = 1 - n[k][i]; set3d(n.arms3d, n.balls3d) }; row.append(b); return b })
+    solid.append(row); rows.push(() => { let c = 0; row.hidden = !any(); B.forEach((b, i) => {
+      b.ariaPressed = String(!!P[k][i]); b.hidden = !seen(k === 'arms3d' ? 'b' + (i >> 1) + 'ab'[i % 2] : 'o' + i); if (!b.hidden) b.textContent = ++c
+    }) })
+  }
+  choiceRow(solid, 'zone', 'Part of arm', any); choiceRow(solid, 'ballPart', 'Part of ball', any)
+}
+
+// ---------- colours ----------
+const [colourBody, colours] = group('Colours', false, ['bands', 'balls', 'bandLines', 'ballLines', 'lines', 'paper', 'ringInk', 'sideInk'])
+// the paint box changes the fill or the outline; only bands and balls have an outline of their own
+let paintWhat = 'fill'
+const hasOutline = k => k[0] === 'b' || k[0] === 'o', isOutline = () => paintWhat === 'outline' && [...picked].every(hasOutline)
+const outlineAt = k => k[0] === 'o' ? ['ballLines', [+k[1]]] : ['bandLines', (k[2] ? [k[2]] : isArms() ? [side()] : ['a', 'b']).map(h => 2 * k[1] + (h === 'b' ? 1 : 0))]
+const getOutline = k => { const [list, at] = outlineAt(k); return P[list][at[0]] || flat(plain(P.lines)) }, putOutline = (n, k, p) => { const [list, at] = outlineAt(k); for (const i of at) n[list][i] = copy(p) }
+const getPaint = k => k[0] === 'b' ? P.bands[k[1]][(k[2] || side()) === 'b' ? P.bands[k[1]].length - 1 : 0] : k[0] === 'o' ? P.balls[k[1]] : P[k]
+function putPaint(n, k, p) {
+  if (k[0] === 'b') { const i = +k[1]; if (!k[2]) n.bands[i] = [copy(p)]; else { const b = n.bands[i].length > 1 ? n.bands[i] : [n.bands[i][0], copy(n.bands[i][0])]; b[k[2] === 'b' ? 1 : 0] = copy(p); n.bands[i] = b[0].t === 'flat' && same(b[0], b[1]) ? [b[0]] : b } }
+  else if (k[0] === 'o') n.balls[k[1]] = copy(p); else n[k] = copy(p)
+}
+const kinds = k => k[0] === 'b' ? ['flat', 'line', 'round', 'along'] : k[0] === 'o' || k === 'paper' ? ['flat', 'line', 'round'] : ['flat']
+const allowed = () => ['flat', 'line', 'round', 'along'].filter(t => [...picked].every(k => kinds(k).includes(t)))
+function keepSeen() { picked = new Set([...picked].map(k => k[0] === 'b' ? k.slice(0, 2) : k).filter(seen)); if (!picked.size) picked.add('b0'); stop = 0; overlay() }  // after a change to arms
+function choose(k, more) { if (more) { picked.has(k) && picked.size > 1 ? picked.delete(k) : picked.add(k) } else picked = new Set([k]); stop = 0; showPick = true; overlay(); sync() }
+const css = p => p.t === 'flat' ? (p.v === null ? 'linear-gradient(to top right,#fff calc(50% - 1px),#c8102e 0 calc(50% + 1px),#fff 0)' : ink(p.v)) : `linear-gradient(${p.t === 'line' ? p.a + 90 : 90}deg,${p.stops.map(s => `${ink(s[1])} ${s[0]}%`)})`
+const current = () => (isOutline() ? getOutline : getPaint)([...picked][0])
+function paintAll(f, done) {
+  const n = copy(P), line = isOutline(); if (line) showPick = false  // or the red outline would hide the new colour
+  for (const k of picked) line ? putOutline(n, k, f(copy(getOutline(k)), k)) : putPaint(n, k, f(copy(getPaint(k)), k))
+  const why = use(n); if (why) say(why); if (done) commit(); sync()
+}
+
+const names = {b0: '1', b1: '2', b2: '3', lines: 'Lines', paper: 'Background', sideInk: 'Sides', ringInk: 'Ring'}
+const partRow = (title, keys, shown = () => true) => {
+  const label = make('span', {textContent: title}), row = make('div', {className: 'chips'}, label), B = keys.map((k, i) => { const sw = make('b'), b = make('button', {className: 'part'}, sw, k[0] === 'b' && k[2] ? +k[1] + 1 + '' : k[0] === 'o' ? i + 1 + '' : names[k]); b.onclick = e => { if (k[0] === 'b') setPickBy(k[2] ? 'segment' : 'band'); choose(k, e.shiftKey || e.ctrlKey || e.metaKey) }; row.append(b); return [k, b, sw] })
+  if (keys.length > 2 && keys[0].length < 4) { const b = make('button', {textContent: 'All'}); b.onclick = () => { if (keys[0][0] === 'b') setPickBy(keys[0][2] ? 'segment' : 'band'); picked = new Set(keys.filter(seen)); stop = 0; showPick = true; overlay(); sync() }; row.append(b) }
+  // every other ball; arms only have three balls, so there All is enough
+  if (keys[0] === 'o0') ['Odd', 'Even'].forEach((t, n) => {
+    const b = make('button', {textContent: t}), mine = keys.filter((_, i) => i % 2 === n)
+    b.onclick = e => { picked = new Set([...(e.shiftKey || e.ctrlKey || e.metaKey ? picked : []), ...mine]); stop = 0; showPick = true; overlay(); sync() }
+    row.append(b); rows.push(() => b.hidden = isArms())
+  })
+  colourBody.append(row); rows.push(() => { let c = 0; row.hidden = !shown(); if (title === 'Bands') label.textContent = isArms() ? 'Arms' : title; B.forEach(([k, b, sw]) => { if (k[0] === 'o') { b.hidden = !seen(k); if (!b.hidden) b.lastChild.data = ++c + ''; } b.ariaPressed = String(picked.has(k)); sw.style.background = css(getPaint(k)); if (hasOutline(k)) { const p = getOutline(k), layer = p => p.t === 'flat' && p.v !== null ? `linear-gradient(${css(p)},${css(p)})` : css(p); if (p.v === null) sw.style.border = '1px dashed var(--dim)'; else { sw.style.border = '3px solid transparent'; sw.style.background = `${layer(getPaint(k))} padding-box, ${layer(p)} border-box` } sw.style.outline = '1px solid var(--dim)' }; if (k[0] !== 'o') b.hidden = (k === 'sideInk' && !P.side && !P.deep) || (k === 'ringInk' && !P.ring) }) })
+}
+colourBody.append(make('span', {className: 'hint', textContent: 'Click a part here or in the picture. Shift adds more parts, Esc hides the red outline.'}))
+partRow('Bands', ['b0', 'b1', 'b2']); partRow('Arms', ['b0a', 'b1a', 'b2a'], () => !isArms()); partRow('Rest', ['b0b', 'b1b', 'b2b'], () => !isArms()); partRow('Balls', ['o0', 'o1', 'o2', 'o3', 'o4', 'o5']); partRow('Other', ['lines', 'paper', 'sideInk', 'ringInk'])
+const clickRow = make('div', {className: 'chips'}, make('span', {textContent: 'Click picks'})), clickB = [['band', 'Whole band'], ['segment', 'Segment']].map(([v, t]) => { const b = make('button', {textContent: t}); b.onclick = () => { setPickBy(v); sync() }; clickRow.append(b); return [v, b] })
+function setPickBy(v) { pickBy = v }
+colourBody.append(clickRow); rows.push(() => { clickRow.hidden = isArms(); clickB.forEach(([v, b]) => b.ariaPressed = String(pickBy === v)) })
+
+const box = make('div', {id: 'paint'}); colourBody.append(box)
+const whatRow = make('div', {className: 'chips'}), whatB = [['fill', 'Fill'], ['outline', 'Outline']].map(([v, t]) => { const b = make('button', {textContent: t}); b.onclick = () => { paintWhat = v; stop = 0; sync() }; whatRow.append(b); return [v, b] })
+const kindRow = make('div', {className: 'chips'}), kindB = [['flat', 'Plain'], ['line', 'Straight'], ['round', 'Round'], ['along', 'Along the band']].map(([t, n]) => {
+  const b = make('button', {textContent: n}); b.onclick = () => { stop = 0; paintAll(p => { if (t === 'flat') return flat(p.t === 'flat' ? p.v : p.stops[0][1]); const stops = p.t === 'flat' ? [[0, p.v ?? 0], [100, (p.v ?? 0) > 50 ? 0 : 100]] : p.stops; return {t, ...(t === 'line' ? {a: 90, turn: false} : {}), stops} }, true) }; kindRow.append(b); return [t, b] })
+const alongNote = make('span', {className: 'hint', textContent: 'Follows the curve in many small steps, so the SVG code gets longer.'})
+const stopsBar = make('div', {id: 'stops', title: 'Click to add a shade, drag to move it'})
+const white = make('button', {textContent: 'White'}), black = make('button', {textContent: 'Black'}), none = make('button', {textContent: 'None', title: 'See-through'}), asLines = make('button', {textContent: 'Default', title: 'The same colour as Lines'}), shadeR = make('input', {type: 'range', min: 0, max: 100, ariaLabel: 'Shade, 0 is white and 100 is black'}), shadeN = make('input', {type: 'number', min: 0, max: 100, ariaLabel: 'Shade in % black'})
+const setShade = (v, done) => paintAll(p => { if (p.t === 'flat') return flat(v); if (p.stops[stop]) p.stops[stop][1] = v ?? 0; return p }, done)
+white.onclick = () => setShade(0, true); black.onclick = () => setShade(100, true); none.onclick = () => setShade(null, true); asLines.onclick = () => paintAll(() => 0, true)
+shadeR.oninput = () => setShade(+shadeR.value); shadeR.onchange = commit; shadeN.onchange = () => { if (shadeN.value !== '') setShade(clamp(+shadeN.value, 0, 100), true) }
+const angleR = make('input', {type: 'range', min: 0, max: 360, step: 5, id: 'angle'}), angleN = make('input', {type: 'number', min: 0, max: 360, ariaLabel: 'Angle in degrees'}), angleRow = make('div', {className: 'line'}, make('label', {htmlFor: 'angle', textContent: 'Angle'}), angleR, angleN)
+const setAngle = (v, done) => paintAll(p => p.t === 'line' ? {...p, a: v} : p, done); angleR.oninput = () => setAngle(+angleR.value); angleR.onchange = commit; angleN.onchange = () => setAngle(clamp(+angleN.value || 0, 0, 360), true)
+const turnC = make('input', {type: 'checkbox'}), turnRow = make('label', {className: 'power'}, turnC, 'Turns with each band'); turnC.onchange = () => paintAll(p => p.t === 'line' ? {...p, turn: turnC.checked} : p, true)
+const removeB = make('button', {textContent: 'Remove shade'}), flipB = make('button', {textContent: 'Reverse'}), spreadB = make('button', {textContent: 'Spread white to black', title: 'Even steps over the picked parts'}), more = make('div', {className: 'chips'}, removeB, flipB, spreadB)
+removeB.onclick = () => { const i = stop; stop = Math.max(0, stop - 1); paintAll(p => { if (p.t !== 'flat' && p.stops.length > 2) p.stops.splice(i, 1); return p }, true) }
+flipB.onclick = () => { stop = 0; paintAll(p => { if (p.t !== 'flat') p.stops = p.stops.map(([o, v]) => [100 - o, v]).reverse(); return p }, true) }
+spreadB.onclick = () => { const K = [...picked].sort(); paintAll((p, k) => flat(Math.round(100 * K.indexOf(k) / (K.length - 1))), true) }
+box.append(whatRow, kindRow, alongNote, stopsBar, make('div', {className: 'shade'}, white, black, none, asLines, shadeR, shadeN, '%'), angleRow, turnRow, more)
+
+function stopDrag(e, i) {
+  e.preventDefault(); e.stopPropagation(); stop = i; sync(); stopsBar.setPointerCapture(e.pointerId)
+  stopsBar.onpointermove = m => { const b = stopsBar.getBoundingClientRect(), x = clamp(Math.round((m.clientX - b.left) / b.width * 100), 0, 100); moveStop(x) }
+  stopsBar.onpointerup = stopsBar.onpointercancel = () => { stopsBar.onpointermove = stopsBar.onpointerup = stopsBar.onpointercancel = null; commit() }
+}
+const moveStop = x => { const i = stop; paintAll(p => { if (p.t !== 'flat' && p.stops[i]) p.stops[i][0] = clamp(x, p.stops[i - 1]?.[0] ?? 0, p.stops[i + 1]?.[0] ?? 100); return p }) }
+stopsBar.onpointerdown = e => {
+  if (e.target !== stopsBar) return
+  const b = stopsBar.getBoundingClientRect(), x = clamp(Math.round((e.clientX - b.left) / b.width * 100), 0, 100), p = current(); if (p.t === 'flat' || p.stops.length > 11) return
+  const i = p.stops.findIndex(s => s[0] > x), n = i < 0 ? p.stops.length : i; stop = n
+  paintAll(q => { if (q.t !== 'flat') { const v = Math.round(shade(q.stops, x / 100)), j = q.stops.findIndex(s => s[0] > x); q.stops.splice(j < 0 ? q.stops.length : j, 0, [x, v]) } return q }, true)
+}
+rows.push(() => {
+  const p = current(), ok = allowed(), g = p.t !== 'flat'; kindB.forEach(([t, b]) => { b.hidden = !ok.includes(t); b.ariaPressed = String(p.t === t); if (t === 'along') b.textContent = isArms() ? 'Along the arm' : 'Along the band' }); kindRow.hidden = ok.length < 2
+  alongNote.hidden = p.t !== 'along'; stopsBar.hidden = flipB.hidden = !g; removeB.hidden = !g || p.stops.length < 3; angleRow.hidden = p.t !== 'line'; turnRow.hidden = p.t !== 'line' || ![...picked].some(k => k[0] === 'b'); spreadB.hidden = picked.size < 2
+  more.hidden = flipB.hidden && spreadB.hidden
+  const line = isOutline(), same = line && [...picked].every(k => { const [list, at] = outlineAt(k); return at.every(i => !P[list][i]) })
+  whatRow.hidden = ![...picked].every(hasOutline); whatB.forEach(([v, b]) => b.ariaPressed = String((line ? 'outline' : 'fill') === v)); asLines.hidden = !line; asLines.ariaPressed = String(same)
+  none.hidden = g || !line && ok.length < 2
+  if (g) {
+    stop = clamp(stop, 0, p.stops.length - 1); stopsBar.style.background = `linear-gradient(90deg,${p.stops.map(s => `${ink(s[1])} ${s[0]}%`)})`
+    while (stopsBar.children.length > p.stops.length) stopsBar.lastChild.remove()
+    p.stops.forEach(([o, v], i) => { let b = stopsBar.children[i]; if (!b) { b = make('button'); b.onpointerdown = e => stopDrag(e, i); b.onkeydown = e => { const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (d) { e.preventDefault(); stop = i; moveStop(current().stops[i][0] + d); commit() } }; b.onfocus = () => { if (stop !== i) { stop = i; sync() } }; stopsBar.append(b) } b.style.left = o + '%'; b.style.background = ink(v); b.ariaPressed = String(i === stop); b.ariaLabel = `Shade ${i + 1}: ${Math.round(v)}% black at ${o}%` })
+  }
+  const v = g ? p.stops[stop][1] : p.v; shadeR.value = v ?? 0; if (document.activeElement !== shadeN || +shadeN.value !== v) shadeN.value = v === null ? '' : Math.round(v)
+  white.ariaPressed = String(!same && v === 0); black.ariaPressed = String(!same && v === 100); none.ariaPressed = String(!same && v === null)
+  if (p.t === 'line') { angleR.value = angleN.value = p.a; turnC.checked = p.turn }
+})
+colours.addEventListener('toggle', () => overlay())
+
+// ---------- the versions ----------
+const card = (name, set, f) => { const b = make('button', {className: 'idea', title: name}, make('img', {src: url(build(clean(set)).svg), alt: ''}), make('span', {textContent: name})); b.onclick = f; return b }
+{ const [body, d] = group('Versions', false), g = make('div', {className: 'grid'}); body.append(g); d.addEventListener('toggle', () => { if (d.open && !g.children.length) VERSIONS.forEach(([name, set]) => g.append(card(name, set, () => load(set)))) }) }
+
+function sync() { rows.forEach(f => f()); $('undo').disabled = at === 0; $('redo').disabled = at === past.length - 1 }
+
+// ---------- shuffle ----------
+const rnd = (a, b) => a + Math.random() * (b - a), one = L => L[Math.floor(Math.random() * L.length)], SAME = ['innerLine', 'outerLine', 'ballLine']
+function schemes() {
+  const g = () => Math.round(rnd(0, 20)) * 5, fill = p => [[p], [p], [p]], six = b => Array(6).fill(b), a = one([[0, 100], [15, 85], [0, 60]]), S = [...a], r = Math.random() < .5 ? S.reverse() : S
+  const even = Array.from({length: 6}, (_, i) => flat(Math.round(r[0] + (r[1] - r[0]) * i / 5))), light = {lines: flat(100), paper: flat(0)}, dark = {lines: flat(0), paper: flat(100)}, stops = [[0, r[0]], [100, r[1]]]
+  return one([
+    {...light}, {...light, balls: six(flat(g()))}, {...light, bands: [[even[0], even[1]], [even[2], even[3]], [even[4], even[5]]]}, {...light, bands: [[even[0]], [even[2]], [even[5]]]}, {...light, bands: Array(3).fill([flat(0), flat(g())])},
+    {...light, bands: fill({t: 'line', a: one([0, 45, 90, 135]), turn: Math.random() < .5, stops})}, {...light, bands: fill({t: 'round', stops})}, {...light, balls: six({t: 'round', stops: [[0, 0], [100, 80]]})},
+    {...light, bands: fill({t: 'along', stops: one([[[0, 0], [100, 90]], [[0, 70], [30, 0], [70, 0], [100, 70]], [[0, 0], [50, 80], [100, 0]]])})}, {...dark, bands: fill(flat(100))}, {...dark, bands: fill(flat(g() * .6 + 40)), balls: six(flat(0))}, {...light, bands: fill(flat(g() * .4))}])
+}
+// extras that are switched on with a visible amount
+const FIRST = {cast: 38, shadow: 32, deep: 30, tube: 50, gloss: 45, orb: 65, side: 22, ring: 24, stripe: 14, double: 26, gap: 12, ballGap: 12}
+const sided = k => CHOICES[k].map(c => c[0]).filter(v => v !== 'one' || P[k] === 'one')  // never breaks the symmetry on its own
+const PARTS = [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [1, 0, 1, 0, 1, 0], [0, 1, 0, 1, 0, 1]]
+function change(n, k, power) {  // one change; the power says how big
+  if (FIRST[k] && !n[k]) { n[k] = Math.round(FIRST[k] * rnd(.7, 1.2)); return }
+  if (k === 'parts') { n.zone = one(CHOICES.zone)[0]; if (power > 5) { n.arms3d = copy(one(PARTS)); n.balls3d = copy(one(PARTS)) } return }
+  const s = SLIDERS.find(s => s[0] === k); if (s) {
+    const [, , , a, b] = s, off = (b - a) * rnd(.05, .1) * power * (Math.random() < .5 ? -1 : 1), from = SAME.includes(k) && !n[k] ? n.line : n[k]
+    let v = Math.round(from + off); if (v < a || v > b) v = Math.round(from - off); n[k] = clamp(v === from ? v + 1 : v, a, b); return
+  }
+  if (k === 'colour') { if (power > 4) return Object.assign(n, copy(START.bands && {bands: START.bands, balls: START.balls}), copy(schemes())); const part = one(['b0', 'b1', 'b2', 'balls']), d = Math.round(rnd(6, 12) * power) * (Math.random() < .5 ? -1 : 1), move = p => { const m = v => { const x = (v ?? 0) + d; return x < 0 || x > 100 ? clamp((v ?? 0) - d, 0, 100) : x }; return p.t === 'flat' ? flat(m(p.v)) : {...p, stops: p.stops.map(([o, v]) => [o, m(v)])} }; if (part === 'balls') n.balls = n.balls.map(move); else n.bands[part[1]] = n.bands[part[1]].map(move); return }
+  if (k === 'castWay' || k === 'deepWay') { n[k] = one(sided(k).filter(v => v !== n[k]).concat(sided(k).length < 2 ? n[k] : [])) ?? n[k]; return }
+}
+function shuffled(power) {
+  if (power === 10) {
+    const n = {...copy(START), base: P.base, build: P.build, way: P.way, turn: P.turn}; Object.assign(n, copy(schemes())); n.sideAt = one(CHOICES.sideAt)[0]
+    for (const [k, , , a, b, , g] of SLIDERS) if (k !== 'turn' && Math.random() < (g === '3d' || g === 'shadow' ? 0 : g === 'shape' ? .8 : k === 'line' || k === 'ball' ? .9 : .16)) n[k] = Math.round((rnd(a, b) + rnd(a, b)) / 2)
+    n.castWay = P.castWay === 'one' ? 'one' : one(sided('castWay')); n.deepWay = P.deepWay === 'one' ? 'one' : one(sided('deepWay'))
+    if (Math.random() < .3) n.cast = Math.round(rnd(20, 70))
+    if (Math.random() < .35) { for (const k of ['deep', 'tube', 'orb', 'side']) if (Math.random() < .4) n[k] = Math.round(FIRST[k] * rnd(.7, 1.4)); if (Math.random() < .5) change(n, 'parts', 10) }
+    return n
+  }
+  const n = copy(P), can = SLIDERS.map(s => s[0]).filter(k => k !== 'turn' && !(k === 'ringGap' && !n.ring) && !(k === 'shadowWide' && !n.shadow) && !(['castFar', 'castSoft'].includes(k) && !n.cast) && !(k === 'castAngle' && !(n.cast && ['one', 'turn'].includes(n.castWay))) && !(k === 'deepAngle' && !(n.deep && ['one', 'turn'].includes(n.deepWay))))
+  const L = [...can, ...of('shape').map(s => s[0]).filter(k => k !== 'turn'), 'ball', 'line', 'colour', 'colour', 'colour', ...(n.deep || n.tube || n.side ? ['parts'] : []), ...(n.cast ? ['castWay'] : []), ...(n.deep ? ['deepWay'] : [])], keys = new Set()
+  while (keys.size < power) keys.add(one(L)); for (const k of keys) change(n, k, power); return n
+}
+$('power').oninput = e => { $('powerText').textContent = e.target.value; store('power', +e.target.value) }
+$('shuffle').onclick = () => { const p = +$('power').value; for (let i = 0; i < 200; i++) { const n = clean(shuffled(p)); if (!same(n, P) && !use(n)) { say(''); commit(); return } } say('No other version found, try again') }
+
+// ---------- buttons ----------
+$('undo').onclick = () => go(at - 1); $('redo').onclick = () => go(at + 1); $('reset').onclick = () => { load(HOME); say('') }
+for (const k of ['dots', 'trace']) $(k).onclick = e => { e.currentTarget.ariaPressed = String(e.currentTarget.ariaPressed !== 'true'); overlay() }
+const ghost = on => { const g = $('ghost'); if (on && !g.src) g.src = url(START_SVG.svg); g.hidden = !on; $('pic').style.visibility = on ? 'hidden' : '' }
+$('hold').onpointerdown = () => ghost(true); $('hold').onpointerup = $('hold').onpointerleave = $('hold').onblur = () => ghost(false)
+$('hold').onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') ghost(true) }; $('hold').onkeyup = () => ghost(false)
+$('zoom').onclick = () => { eye = {k: 1, x: 0, y: 0}; look() }
+const save = (name, blob) => { const a = make('a', {download: name, href: URL.createObjectURL(blob)}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
+const finished = () => { const d = describe(P); return build(P, {note: d.length ? 'changes: ' + d.join(', ') : 'v4 before arm length, roundness and ball size changed'}).svg }
+$('save').onclick = () => save('logo.svg', new Blob([finished()], {type: 'image/svg+xml'}))
+$('png').onclick = () => { const i = new Image(); i.onload = () => { const c = make('canvas', {width: 2048, height: 2048}); c.getContext('2d').drawImage(i, 0, 0, 2048, 2048); c.toBlob(b => save('logo.png', b)) }; i.src = url(R.svg) }
+$('open').onclick = () => $('file').click()
+function openText(t) {
+  const m = t.match(/data-v4='([^']*)'/); if (m) { try { return load(JSON.parse(m[1])) } catch { return say('The settings in this file are damaged') } }
+  say('This SVG was not made by this editor, so it has no settings to continue from')
+}
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) openText(await f.text()); e.target.value = '' }
+$('keep').onclick = () => { kept = [changed(P), ...kept].slice(0, 40); showKept() }
+function showKept() { store('kept', kept); $('kept').replaceChildren(...kept.map((s, i) => { const r = build(clean(s)); if (!r.svg) return ''; const o = make('button', {className: 'open', title: 'Continue from this version'}, make('img', {src: url(r.svg), alt: `Kept version ${i + 1}`})), x = make('button', {className: 'drop', textContent: '×', title: 'Remove', ariaLabel: `Remove kept version ${i + 1}`}); o.onclick = () => load(s); x.onclick = () => { kept.splice(i, 1); showKept() }; return make('div', {className: 'keep'}, o, x) })) }
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { showPick = false; overlay() }
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.target.type === 'number') return
+  e.preventDefault(); go(at + (e.shiftKey ? 1 : -1))
+})
+
+// ---------- code ----------
+let before = null
+function code() {
+  const t = finished(), L = t.trimEnd().split('\n'); $('size').textContent = `${L.length} lines, ${(t.length / 1024).toFixed(1)} KB`
+  $('text').replaceChildren(...L.map(l => make('div', {textContent: l || ' ', className: (l.trim().startsWith('<!--') ? 'c ' : '') + (before && !before.has(l) ? 'new' : '')}))); before = new Set(L)
+}
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(finished()); $('copy').textContent = 'Copied' } catch { getSelection().selectAllChildren($('text')); $('copy').textContent = 'Press Ctrl+C' } setTimeout(() => $('copy').textContent = 'Copy code', 1500) }
+
+// ---------- start ----------
+{
+  const old = store('now'), k = store('kept'), p = store('power'); if (Array.isArray(k)) kept = k; if (p >= 1 && p <= 10) { $('power').value = p; $('powerText').textContent = p }
+  draw(); if (old && !use(clean(old))) { past = [copy(P)]; at = 0 }
+  showKept(); sync(); code()
+}
+</script>
+</body>
+</html>
