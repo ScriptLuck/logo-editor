@@ -10,9 +10,9 @@
       L-541 233C-685 209-809 319-827 465C-854 684-664 865-430 884C-198 903-27 782 85 646C113 612 307 371 307 0
       C307-371 113-612 85-646C-27-782-198-903-430-884C-664-865-854-684-827-465C-809-319-685-209-541-233z"/>
     <!-- parts that go over the next band: first half, second loop -->
-    <clipPath id="half"><path d="M-1066 0H1066V1066H-1066z"/></clipPath>
-    <clipPath id="loop"><path d="M-1066-484H1066V-1066H-1066z"/></clipPath>
-    <clipPath id="start"><path d="M16 9L-23-203 317-307 366 9z"/></clipPath>
+    <mask id="half" maskUnits="userSpaceOnUse" x="-1066" y="-1066" width="2132" height="2132"><path stroke="none" d="M-1066 0H1066V1066H-1066z"/></mask>
+    <mask id="loop" maskUnits="userSpaceOnUse" x="-1066" y="-1066" width="2132" height="2132"><path stroke="none" d="M-1066-484H1066V-1066H-1066z"/></mask>
+    <mask id="start" maskUnits="userSpaceOnUse" x="-1066" y="-1066" width="2132" height="2132"><path stroke="none" d="M16 9L-23-203 317-307 366 9z"/></mask>
     <!-- one ball, turned to six places -->
     <circle id="ball" cy="-576" r="72"/>
   </defs>
@@ -23,17 +23,17 @@
   <use href="#band" fill="#000" stroke="#4d4d4d" transform="rotate(120)"/>
   <use href="#band" fill="#000" stroke="#4d4d4d" transform="rotate(240)"/>
   <!-- start of each arm, up to the next band -->
-  <use href="#band" stroke="#4d4d4d" clip-path="url(#start)"/>
-  <use href="#band" stroke="#4d4d4d" clip-path="url(#start)" transform="rotate(120)"/>
-  <use href="#band" stroke="#4d4d4d" clip-path="url(#start)" transform="rotate(240)"/>
+  <use href="#band" stroke="#4d4d4d" mask="url(#start)"/>
+  <use href="#band" stroke="#4d4d4d" mask="url(#start)" transform="rotate(120)"/>
+  <use href="#band" stroke="#4d4d4d" mask="url(#start)" transform="rotate(240)"/>
   <!-- first halves, over -->
-  <use href="#band" stroke="#4d4d4d" clip-path="url(#half)"/>
-  <use href="#band" stroke="#4d4d4d" clip-path="url(#half)" transform="rotate(120)"/>
-  <use href="#band" stroke="#4d4d4d" clip-path="url(#half)" transform="rotate(240)"/>
+  <use href="#band" stroke="#4d4d4d" mask="url(#half)"/>
+  <use href="#band" stroke="#4d4d4d" mask="url(#half)" transform="rotate(120)"/>
+  <use href="#band" stroke="#4d4d4d" mask="url(#half)" transform="rotate(240)"/>
   <!-- second loops, over -->
-  <use href="#band" fill="#000" stroke="#4d4d4d" clip-path="url(#loop)"/>
-  <use href="#band" fill="#000" stroke="#4d4d4d" clip-path="url(#loop)" transform="rotate(120)"/>
-  <use href="#band" fill="#000" stroke="#4d4d4d" clip-path="url(#loop)" transform="rotate(240)"/>
+  <use href="#band" fill="#000" stroke="#4d4d4d" mask="url(#loop)"/>
+  <use href="#band" fill="#000" stroke="#4d4d4d" mask="url(#loop)" transform="rotate(120)"/>
+  <use href="#band" fill="#000" stroke="#4d4d4d" mask="url(#loop)" transform="rotate(240)"/>
   <!-- balls on top -->
   <use href="#ball" stroke="#4d4d4d"/>
   <use href="#ball" fill="#000" stroke="#4d4d4d" transform="rotate(60)"/>
