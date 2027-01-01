@@ -18,9 +18,11 @@ It is possible to change the shape, lines, shadows, 3D look, colours and more. T
 
 - `logo.svg`: the latest logo, shown above.
 - `history`: every version, from `v1.svg` to `v4.svg`.
-- `arts` (artifacts): extra files, that I decided to keep.
+- `arts` (artifacts): extra files that I decided to keep.
 
 ## License
 
-- **Code:** MIT, see [LICENSE](LICENSE). Use the editor, change it, share it.
-- **Logo:** all rights reserved, see [LOGO-LICENSE](LOGO-LICENSE). Please do not use the logo or any of its versions.
+- **Code:** MIT. Use the editor, change it, share it.
+- **Images:** protected by copyright. Please do not use the logo or any of its versions.
+
+See [LICENSE](LICENSE) for the full details.

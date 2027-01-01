@@ -8,7 +8,7 @@ A logo in progress (triskele + jester's hat + impossible object) and the one-pag
 - `logo.svg`: a copy of the newest file in `history`, update both together.
 - `history/`: all versions. v1 to v3 are finished, do not change them.
 - `arts/`: extra files worth keeping, the editor does not use them.
-- `LICENSE` (MIT) is for code, `LOGO-LICENSE` is for every drawing.
+- `LICENSE`: MIT for the code, the images are protected by copyright.
 
 ## Inside editor.html
 
