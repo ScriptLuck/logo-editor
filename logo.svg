@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="-1066 -1066 2132 2132"
-  fill="#fff" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
-  data-v4='{"v":2}'>
+  fill="#fff" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
   <!-- v4 -->
   <defs>
     <!-- one whole band: inner edge, then outer edge -->

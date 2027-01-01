@@ -1,20 +1,24 @@
-<p align="center"><img src="logo.svg" width="360" alt="The current logo: three woven bands with six balls"></p>
+<p align="center"><img src="logo.svg" width="256" alt="Current Logo"></p>
 
 # Logo editor
 
-An open project where I design my logo. The idea: a jester's hat, an impossible object and a triskele in one shape.
+An open project where I design my logo.
+
+The idea is to combine the shape of a [triskele](https://en.wikipedia.org/wiki/Triskelion) with a jester's hat and make it an [impossible object](https://en.wikipedia.org/wiki/Impossible_object).
 
 The picture above is always the latest version.
 
 ## Editor
 
-Download `editor.html` and open it in a browser. There is nothing to install, and it works offline. It can change the shape, lines, shadows, 3D look and colours, and it saves SVG and PNG. A saved SVG keeps its settings, so the editor can open it again.
+Download `editor.html` and open it in a browser. It works offline and has no dependencies.
+
+It is possible to change the shape, lines, shadows, 3D look, colours and more. The file can be saved as SVG or PNG. A saved SVG keeps its settings in `data-sets` (data settings), so the editor can open it again.
 
 ## Folders
 
 - `logo.svg`: the latest logo, shown above.
 - `history`: every version, from `v1.svg` to `v4.svg`.
-- `arts`: extra files, such as other ideas and a page that explains the SVG code of v2 number by number.
+- `arts` (artifacts): extra files, that I decided to keep.
 
 ## License
 
